@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <head th:replace="~{fragments/layout :: head('Lịch Sử Đặt Sân - SmashZone')}"></head>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<style>
+    body { background-color: #f4f6f8; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+
+    /* Khung layout chia màn hình làm 2 phần: Sidebar bên trái, Main Content bên phải */
+    .user-layout { display: flex; min-height: 100vh; width: 100%; }
+    .main-content { flex: 1; display: flex; flex-direction: column; min-width: 0; background: #f4f6f8; }
+
+    /* Custom lại khối header của trang lịch sử theo tone màu chủ đạo */
+    .page-header-custom {
+        background: linear-gradient(135deg, #0F4D25 0%, #1A7A3C 100%);
+        color: white;
+        padding: 2rem 0 1.5rem;
+        border-radius: 16px;
+        margin-bottom: 24px;
+    }
+    .page-header-content { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem; display: flex; align-items: center; gap: 1rem; }
+    .page-header-icon { width: 52px; height: 52px; background: rgba(255,255,255,.15); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: #FFD600; }
+    .page-header-title { color: #fff; font-weight: 900; font-size: 1.8rem; margin: 0; }
+    .page-header-subtitle { color: rgba(255,255,255,.75); margin: 0; font-size: .9rem; }
+
+    /* Thanh bộ lọc trạng thái */
+    .filter-bar {
+        background: white;
+        border-radius: 12px;
+        padding: 16px 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+    .filter-bar .btn-filter {
+        border-radius: 20px;
+        padding: 6px 18px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        border: 2px solid #eef2f0;
+        color: #555;
+        background: white;
+        transition: all 0.2s;
+    }
+    .filter-bar .btn-filter:hover,
+    .filter-bar .btn-filter.active {
+        background: #1A7A3C;
+        border-color: #1A7A3C;
+        color: white;
+    }
+
+    /* Thẻ hiển thị thông tin phiếu đặt */
+    .booking-card {
+        background: white;
+        border-radius: 14px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        margin-bottom: 16px;
+        overflow: hidden;
+        transition: transform 0.2s, box-shadow 0.2s;
+        border: 1px solid #eef2f0;
+    }
+    .booking-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(15,77,37,0.1);
+    }
+    .card-header-bar {
+        background: #f8faf9;
+        padding: 12px 20px;
+        border-bottom: 1px solid #eef2f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    /* Badges trạng thái của phiếu */
+    .badge-trangthai { padding: 5px 12px; border-radius: 20px; font-size: 0.78rem; font-weight: 700; }
+    .badge-CHO_DUYET  { background: #fff3cd; color: #856404; }
+    .badge-DA_DUYET   { background: #E6F5EC; color: #1A7A3C; }
+    .badge-DA_HUY     { background: #f8d7da; color: #842029; }
+    .badge-HOAN_THANH  { background: #cfe2ff; color: #0a4a8a; }
+
+    .card-body-area { padding: 16px 20px; }
+    .info-row { display: flex; gap: 10px; margin-bottom: 8px; align-items: flex-start; font-size: 0.92rem; color: #333; }
+    .info-row i { width: 18px; color: #1A7A3C; margin-top: 3px; font-size: 1rem; }
+
+    .tong-tien-label { font-size: 1.2rem; font-weight: 800; color: #0F4D25; }
+    .card-actions { padding: 12px 20px; border-top: 1px solid #eef2f0; display: flex; gap: 10px; justify-content: flex-end; background: #fafbfa; }
+    .empty-state { text-align: center; padding: 60px 20px; color: #999; }
+    .empty-state i { font-size: 64px; margin-bottom: 16px; color: #ccc; }
+    .ma-phieu { font-size: 0.82rem; color: #666; font-weight: 600; }
+    .ngay-dat  { font-size: 0.82rem; color: #888; }
+
+    .summary-box {
+        background: white;
+        border-radius: 12px;
+        padding: 14px 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.9rem;
+        color: #555;
+        border: 1px solid #eef2f0;
+    }
+    .summary-box strong { color: #1A7A3C; font-size: 1rem; font-weight: 700; }
+    .btn-sz-primary { background-color: #1A7A3C; color: white; border: none; font-weight: 600; }
+    .btn-sz-primary:hover { background-color: #0F4D25; color: white; }
+</style>
+<body>
+
+<div class="user-layout">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <div class="main-content">
+        <header th:replace="~{fragments/layout :: topbar(title='Lịch Sử Đặt Sân')}"></header>
+
+        <main style="padding: 24px; flex: 1;">
+
+            <div class="page-header-custom">
+                <div class="page-header-content">
+                    <div class="page-header-icon">
+                        <i class="bi bi-clock-history"></i>
+                    </div>
+                    <div>
+                        <h1 class="page-header-title">Lịch Sử Đặt Sân</h1>
+                        <p class="page-header-subtitle">Xem lại trạng thái và thông tin các ca sân bạn đã đặt</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="container-fluid px-0">
+                <div th:if="${param.success == 'huy-thanh-cong'}"
+                     class="alert alert-success alert-dismissible fade show mb-4" role="alert" style="border-radius: 12px;">
+                    <i class="bi bi-check-circle-fill me-2"></i>Hủy phiếu đặt sân thành công!
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <div class="filter-bar">
+                    <span style="font-weight:700; color:#0D2E18; font-size:0.9rem;">
+                        <i class="bi bi-funnel-fill me-1" style="color: #1A7A3C;"></i>Lọc theo trạng thái:
+                    </span>
+                    <a th:href="@{/web/lich-su-dat-san}"
+                       th:classappend="${trangThaiFilter == 'TAT_CA' or trangThaiFilter == null} ? 'active' : ''"
+                       class="btn-filter text-decoration-none">Tất cả</a>
+                    <a th:href="@{/web/lich-su-dat-san(trangThai='CHO_DUYET')}"
+                       th:classappend="${trangThaiFilter == 'CHO_DUYET'} ? 'active' : ''"
+                       class="btn-filter text-decoration-none">⏳ Chờ duyệt</a>
+                    <a th:href="@{/web/lich-su-dat-san(trangThai='DA_DUYET')}"
+                       th:classappend="${trangThaiFilter == 'DA_DUYET'} ? 'active' : ''"
+                       class="btn-filter text-decoration-none">✅ Đã duyệt</a>
+                    <a th:href="@{/web/lich-su-dat-san(trangThai='HOAN_THANH')}"
+                       th:classappend="${trangThaiFilter == 'HOAN_THANH'} ? 'active' : ''"
+                       class="btn-filter text-decoration-none">🎉 Hoàn thành</a>
+                    <a th:href="@{/web/lich-su-dat-san(trangThai='DA_HUY')}"
+                       th:classappend="${trangThaiFilter == 'DA_HUY'} ? 'active' : ''"
+                       class="btn-filter text-decoration-none">❌ Đã hủy</a>
+                </div>
+
+                <div class="summary-box">
+                    <i class="bi bi-collection-play-fill" style="color: #1A7A3C;"></i>
+                    Hiển thị tổng cộng <strong th:text="${tongSoPhieu ?: 0}">0</strong> phiếu đặt sân của bạn
+                </div>
+
+                <div th:if="${lichSuList != null and !lichSuList.isEmpty()}">
+                    <div th:each="item : ${lichSuList}" class="booking-card">
+
+                        <div class="card-header-bar">
+                            <div>
+                                <div class="ma-phieu">
+                                    <i class="bi bi-hash text-success"></i>
+                                    Mã phiếu: <span th:text="${item['maPhieuDat']}" style="font-family: monospace; font-weight:700;">---</span>
+                                </div>
+                                <div class="ngay-dat mt-1">
+                                    <i class="bi bi-calendar-event me-1"></i>
+                                    Ngày lập phiếu: <span th:text="${item['ngayDat'] != null ? item['ngayDat'] : '---'}">---</span>
+                                </div>
+                            </div>
+                            <span class="badge-trangthai"
+                                  th:classappend="'badge-' + ${item['trangThai']}"
+                                  th:text="${item['trangThai'] == 'CHO_DUYET' ? '⏳ Chờ duyệt'
+                                           : item['trangThai'] == 'DA_DUYET'  ? '✅ Đã duyệt'
+                                           : item['trangThai'] == 'HOAN_THANH'? '🎉 Hoàn thành'
+                                           : item['trangThai'] == 'DA_HUY'    ? '❌ Đã hủy'
+                                           : item['trangThai']}">
+                                ---
+                            </span>
+                        </div>
+
+                        <div class="card-body-area">
+                            <div class="row align-items-center">
+                                <div class="col-md-8">
+                                    <div class="info-row">
+                                        <i class="bi bi-building-fill"></i>
+                                        <div>
+                                            <strong th:text="${item['tenCumSan']}" style="color:#0D2E18; font-size:1rem;">Tên cụm sân</strong>
+                                            <span class="mx-2 text-muted">|</span>
+                                            <span th:text="${item['tenSan']}" class="fw-semibold text-secondary">Tên sân</span>
+                                        </div>
+                                    </div>
+                                    <div class="info-row">
+                                        <i class="bi bi-geo-alt-fill"></i>
+                                        <span th:text="${item['diaChi']}" class="text-muted">Địa chỉ</span>
+                                    </div>
+                                    <div class="info-row">
+                                        <i class="bi bi-alarm-fill"></i>
+                                        <span class="fw-bold text-dark">
+                                            <span th:text="${item['batDau']}">--:--</span>
+                                            <i class="bi bi-arrow-right mx-1 text-muted" style="font-size:0.85rem;"></i>
+                                            <span th:text="${item['ketThuc']}">--:--</span>
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                                    <div class="text-muted small">Thành tiền</div>
+                                    <div class="tong-tien-label">
+                                        <span th:text="${#numbers.formatDecimal(item['tongTien'], 0, 'COMMA', 0, 'POINT')}">0</span>
+                                        <span style="font-size: 0.9rem; font-weight:600;">đ</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card-actions">
+                            <a th:href="@{/web/lich-su-dat-san/chi-tiet/{ma}(ma=${item['maPhieuDat']})}"
+                               class="btn btn-sm btn-outline-success" style="font-weight: 600; border-radius: 8px;">
+                                <i class="bi bi-eye-fill me-1"></i> Chi tiết
+                            </a>
+                            <form th:if="${item['trangThai'] == 'CHO_DUYET'}"
+                                  th:action="@{/web/lich-su-dat-san/huy/{ma}(ma=${item['maPhieuDat']})}"
+                                  method="post" style="display:inline;"
+                                  onsubmit="return confirm('Bạn có chắc chắn muốn yêu cầu hủy phiếu đặt sân này không?')">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" style="font-weight: 600; border-radius: 8px;">
+                                    <i class="bi bi-trash3-fill me-1"></i> Hủy phiếu
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div th:if="${lichSuList == null or lichSuList.isEmpty()}" class="empty-state card py-5 border-0" style="border-radius:16px;">
+                    <i class="bi bi-calendar-x-fill text-muted opacity-50"></i>
+                    <h5 class="mt-3 fw-bold text-dark">Bạn chưa đặt ca sân nào</h5>
+                    <p class="text-muted small px-3">Lịch sử đặt sân của bạn hiện đang trống. Hãy tìm kiếm sân đấu trống và trải nghiệm ngay!</p>
+                    <div class="mt-2">
+                        <a href="/web/home" class="btn btn-sm btn-sz-primary px-4 py-2" style="border-radius:10px;">
+                            <i class="bi bi-search me-1"></i> Đặt sân ngay bây giờ
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{admin/layout_admin :: head('Thống kê người dùng')}"/>
+<style>
+    body { background: #f4f6f8; margin: 0; padding: 0; }
+    .main-content { margin-left: 260px; min-height: 100vh; display: flex; flex-direction: column; }
+    .admin-container { flex: 1; padding: 24px; }
+
+    /* ─── Stat cards ─── */
+    .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    .stat-card {
+        background: #fff; border-radius: 14px; padding: 20px 22px;
+        border: 1px solid #eef2f0; display: flex; align-items: center; gap: 16px;
+    }
+    .stat-icon {
+        width: 48px; height: 48px; border-radius: 12px;
+        display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .stat-label { font-size: 12px; color: #888; font-weight: 600; margin-bottom: 4px; }
+    .stat-value { font-size: 22px; font-weight: 900; color: #0F4D25; line-height: 1; }
+    .stat-sub   { font-size: 11.5px; color: #aaa; margin-top: 3px; }
+
+    /* ─── Panel card ─── */
+    .panel-card {
+        background: #fff; border-radius: 16px;
+        border: 1px solid #eef2f0; padding: 22px 24px; margin-bottom: 20px;
+    }
+    .panel-title { font-size: 15px; font-weight: 800; color: #0D2E18; margin: 0 0 4px; }
+    .panel-sub   { font-size: 12px; color: #999; margin: 0 0 18px; }
+
+    /* ─── Table ─── */
+    .custom-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+    .custom-table th {
+        background: #fafbfc; color: #72777A; font-weight: 700; font-size: 0.78rem;
+        text-transform: uppercase; padding: 11px 16px; border-bottom: 2px solid #edf2f7; text-align: left;
+    }
+    .custom-table td { padding: 13px 16px; border-bottom: 1px solid #edf2f7; font-size: 0.88rem; color: #1A1C1E; vertical-align: middle; }
+    .custom-table tbody tr:last-child td { border-bottom: none; }
+    .custom-table tbody tr:hover td { background: #f9fbf9; }
+
+    /* ─── Status badge ─── */
+    .badge { display: inline-flex; padding: 3px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 700; }
+    .badge-done      { background: #e8f5e9; color: #2e7d32; }
+    .badge-pending   { background: #fff8e1; color: #e65100; }
+    .badge-cancelled { background: #fdecea; color: #c62828; }
+    .badge-other     { background: #f3f3f3; color: #555; }
+
+    /* ─── Profile header ─── */
+    .profile-header {
+        display: flex; align-items: center; gap: 20px;
+        padding: 22px 24px; background: #fff;
+        border-radius: 16px; border: 1px solid #eef2f0;
+        border-left: 6px solid #FFD600; margin-bottom: 24px;
+    }
+    .avatar-lg {
+        width: 64px; height: 64px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 26px; font-weight: 900; flex-shrink: 0;
+    }
+    .info-chip {
+        display: inline-flex; align-items: center; gap: 5px;
+        background: #f4f6f8; border-radius: 8px; padding: 5px 11px;
+        font-size: 12.5px; color: #555; font-weight: 500;
+    }
+
+    /* ─── Cum san card ─── */
+    .cumsan-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+    .cumsan-card {
+        background: #f9fbf9; border: 1px solid #e0ece3; border-radius: 12px;
+        padding: 16px 18px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .cumsan-name { font-size: 14px; font-weight: 800; color: #0D2E18; }
+    .cumsan-addr { font-size: 12px; color: #888; }
+    .cumsan-stat { display: flex; gap: 10px; margin-top: 4px; }
+    .cumsan-stat-item {
+        flex: 1; background: #fff; border-radius: 8px; padding: 8px 12px;
+        border: 1px solid #e0ece3; text-align: center;
+    }
+    .cumsan-stat-item .num { font-size: 18px; font-weight: 900; color: #0F4D25; }
+    .cumsan-stat-item .lbl { font-size: 10.5px; color: #aaa; font-weight: 600; }
+
+    /* ─── Progress bar ─── */
+    .progress-wrap { background: #f0f4f0; border-radius: 99px; height: 7px; overflow: hidden; margin-top: 6px; }
+    .progress-bar  { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #1A7A3C, #0F4D25); }
+    .progress-bar-yellow { background: linear-gradient(90deg, #FFD600, #f59e0b); }
+    .progress-bar-red    { background: linear-gradient(90deg, #f87171, #dc2626); }
+</style>
+
+<body>
+<div style="display: flex; min-height: 100vh;">
+    <aside th:replace="~{admin/layout_admin :: sidebar}"></aside>
+
+    <div class="main-content">
+        <header th:replace="~{admin/layout_admin :: topbar('Thống kê người dùng')}"></header>
+
+        <main class="admin-container">
+
+            <!-- Breadcrumb -->
+            <div style="display:flex; align-items:center; gap:6px; font-size:13px; color:#888; margin-bottom:18px;">
+                <a th:href="@{/admin/users}" style="color:#1A7A3C; font-weight:700; text-decoration:none;">Người dùng</a>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9,18 15,12 9,6"/></svg>
+                <span th:text="${stats.fullName ?: stats.username}">Thống kê</span>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9,18 15,12 9,6"/></svg>
+                <span style="color:#0F4D25; font-weight:700;">Thống kê</span>
+            </div>
+
+            <!-- ═══ Profile header ═══ -->
+            <div class="profile-header">
+                <div class="avatar-lg"
+                     th:text="${#strings.substring(stats.username, 0, 1).toUpperCase()}"
+                     th:style="${stats.role=='ADMIN'} ? 'background:#0F4D25;color:#fff;'
+                               : (${stats.role=='OWNER'} ? 'background:#FFD600;color:#0F4D25;'
+                               : 'background:#e8f5e9;color:#2e7d32;')">U</div>
+                <div style="flex:1; min-width:0;">
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
+                        <span style="font-size:18px; font-weight:900; color:#0D2E18;" th:text="${stats.fullName ?: stats.username}">Tên</span>
+                        <span class="badge"
+                              th:classappend="${stats.role=='ADMIN'} ? ' badge-done' : (${stats.role=='OWNER'} ? ' badge-pending' : ' badge-other')"
+                              th:text="${stats.role}">ROLE</span>
+                    </div>
+                    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                        <span class="info-chip">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            <span th:text="'@' + ${stats.username}">@user</span>
+                        </span>
+                        <span class="info-chip" th:if="${stats.email}">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                            <span th:text="${stats.email}">email</span>
+                        </span>
+                        <span class="info-chip" th:if="${stats.phoneNumber}">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07"/></svg>
+                            <span th:text="${stats.phoneNumber}">sdt</span>
+                        </span>
+                    </div>
+                </div>
+                <a th:href="@{/admin/users/{u}/edit(u=${stats.username})}"
+                   style="display:inline-flex; align-items:center; gap:6px; background:#0F4D25; color:#fff;
+                          padding:9px 16px; border-radius:9px; font-size:13px; font-weight:700; text-decoration:none;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    Chỉnh sửa
+                </a>
+            </div>
+
+            <!-- ═══ Stat cards ═══ -->
+            <div class="stat-grid">
+                <!-- Tổng phiếu đặt -->
+                <div class="stat-card">
+                    <div class="stat-icon" style="background:#e8f5e9;">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1A7A3C" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    </div>
+                    <div>
+                        <div class="stat-label">Tổng phiếu đặt</div>
+                        <div class="stat-value" th:text="${stats.tongPhieuDat}">0</div>
+                        <div class="stat-sub">tất cả trạng thái</div>
+                    </div>
+                </div>
+                <!-- Tổng hóa đơn -->
+                <div class="stat-card">
+                    <div class="stat-icon" style="background:#eff6ff;">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1565c0" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    </div>
+                    <div>
+                        <div class="stat-label">Tổng hóa đơn</div>
+                        <div class="stat-value" style="color:#1565c0;" th:text="${stats.tongHoaDon}">0</div>
+                        <div class="stat-sub">đã thanh toán</div>
+                    </div>
+                </div>
+                <!-- Tổng chi tiêu -->
+                <div class="stat-card">
+                    <div class="stat-icon" style="background:#fff8e1;">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e65100" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                    </div>
+                    <div>
+                        <div class="stat-label">Tổng chi tiêu</div>
+                        <div class="stat-value" style="color:#e65100; font-size:17px;"
+                             th:text="${#numbers.formatDecimal(stats.tongChiTieu, 0, 'COMMA', 0, 'POINT')} + ' ₫'">0 ₫</div>
+                        <div class="stat-sub">từ hóa đơn</div>
+                    </div>
+                </div>
+                <!-- Cụm sân đã dùng -->
+                <div class="stat-card">
+                    <div class="stat-icon" style="background:#f3e8ff;">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7e22ce" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+                    </div>
+                    <div>
+                        <div class="stat-label">Cụm sân đã dùng</div>
+                        <div class="stat-value" style="color:#7e22ce;" th:text="${#lists.size(stats.cumSanDaDat)}">0</div>
+                        <div class="stat-sub">cụm sân khác nhau</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══ Trạng thái phiếu đặt ═══ -->
+            <div class="panel-card" style="border-top: 4px solid #1A7A3C;">
+                <p class="panel-title">📊 Phân tích trạng thái phiếu đặt</p>
+                <p class="panel-sub">Tỉ lệ phân bổ các phiếu đặt sân theo trạng thái</p>
+
+                <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:16px;">
+                    <!-- Hoàn thành -->
+                    <div style="padding:14px 16px; background:#f9fbf9; border-radius:11px; border:1px solid #e0ece3;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <span style="font-size:13px; font-weight:700; color:#2e7d32;">✅ Hoàn thành</span>
+                            <span style="font-size:18px; font-weight:900; color:#2e7d32;" th:text="${stats.phieuHoanThanh}">0</span>
+                        </div>
+                        <div class="progress-wrap">
+                            <div class="progress-bar"
+                                 th:style="'width:' + (${stats.tongPhieuDat > 0} ? ${#numbers.formatDecimal(stats.phieuHoanThanh * 100.0 / stats.tongPhieuDat, 0, 0)} : 0) + '%'"></div>
+                        </div>
+                        <div style="font-size:11px; color:#aaa; margin-top:5px;"
+                             th:text="${stats.tongPhieuDat > 0} ? ${#numbers.formatDecimal(stats.phieuHoanThanh * 100.0 / stats.tongPhieuDat, 0, 'POINT', 1, 'POINT')} + '%' : '0%'">0%</div>
+                    </div>
+                    <!-- Đang chờ -->
+                    <div style="padding:14px 16px; background:#fffdf0; border-radius:11px; border:1px solid #fde68a;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <span style="font-size:13px; font-weight:700; color:#b45309;">⏳ Đang chờ</span>
+                            <span style="font-size:18px; font-weight:900; color:#b45309;" th:text="${stats.phieuDangChoXuLy}">0</span>
+                        </div>
+                        <div class="progress-wrap">
+                            <div class="progress-bar progress-bar-yellow"
+                                 th:style="'width:' + (${stats.tongPhieuDat > 0} ? ${#numbers.formatDecimal(stats.phieuDangChoXuLy * 100.0 / stats.tongPhieuDat, 0, 0)} : 0) + '%'"></div>
+                        </div>
+                        <div style="font-size:11px; color:#aaa; margin-top:5px;"
+                             th:text="${stats.tongPhieuDat > 0} ? ${#numbers.formatDecimal(stats.phieuDangChoXuLy * 100.0 / stats.tongPhieuDat, 0, 'POINT', 1, 'POINT')} + '%' : '0%'">0%</div>
+                    </div>
+                    <!-- Đã hủy -->
+                    <div style="padding:14px 16px; background:#fff8f8; border-radius:11px; border:1px solid #fecaca;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <span style="font-size:13px; font-weight:700; color:#c62828;">❌ Đã hủy</span>
+                            <span style="font-size:18px; font-weight:900; color:#c62828;" th:text="${stats.phieuHuy}">0</span>
+                        </div>
+                        <div class="progress-wrap">
+                            <div class="progress-bar progress-bar-red"
+                                 th:style="'width:' + (${stats.tongPhieuDat > 0} ? ${#numbers.formatDecimal(stats.phieuHuy * 100.0 / stats.tongPhieuDat, 0, 0)} : 0) + '%'"></div>
+                        </div>
+                        <div style="font-size:11px; color:#aaa; margin-top:5px;"
+                             th:text="${stats.tongPhieuDat > 0} ? ${#numbers.formatDecimal(stats.phieuHuy * 100.0 / stats.tongPhieuDat, 0, 'POINT', 1, 'POINT')} + '%' : '0%'">0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══ Cụm sân đã đặt ═══ -->
+            <div class="panel-card" style="border-top: 4px solid #FFD600;">
+                <p class="panel-title">🏟 Cụm sân đã sử dụng</p>
+                <p class="panel-sub">Các cụm sân người dùng đã đặt, sắp xếp theo số lần đặt</p>
+
+                <div th:if="${#lists.isEmpty(stats.cumSanDaDat)}"
+                     style="text-align:center; padding:32px; color:#ccc;">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" style="display:block;margin:0 auto 10px;opacity:.4"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+                    Chưa có lịch sử đặt sân nào
+                </div>
+                <div class="cumsan-grid" th:if="${!#lists.isEmpty(stats.cumSanDaDat)}">
+                    <div class="cumsan-card" th:each="cs : ${stats.cumSanDaDat}">
+                        <div style="display:flex; align-items:flex-start; justify-content:space-between;">
+                            <div>
+                                <div class="cumsan-name" th:text="${cs.tenCumSan}">Tên cụm sân</div>
+                                <div class="cumsan-addr" th:text="'📍 ' + ${cs.diaChi}">Địa chỉ</div>
+                            </div>
+                            <span style="font-size:10px; font-weight:700; background:#e8f5e9; color:#0F4D25;
+                                         padding:3px 8px; border-radius:8px;" th:text="'#' + ${cs.maCumSan}">ID</span>
+                        </div>
+                        <div class="cumsan-stat">
+                            <div class="cumsan-stat-item">
+                                <div class="num" th:text="${cs.soLanDat}">0</div>
+                                <div class="lbl">Lần đặt</div>
+                            </div>
+                            <div class="cumsan-stat-item">
+                                <div class="num" th:text="${cs.soSanDaDat}">0</div>
+                                <div class="lbl">Sân đã dùng</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══ Lịch sử phiếu đặt ═══ -->
+            <div class="panel-card" style="border-top: 4px solid #1565c0;">
+                <p class="panel-title">📋 Lịch sử phiếu đặt gần đây</p>
+                <p class="panel-sub">10 phiếu đặt sân gần nhất của người dùng</p>
+
+                <table class="custom-table">
+                    <thead>
+                    <tr>
+                        <th>Mã phiếu</th>
+                        <th>Sân</th>
+                        <th>Bắt đầu</th>
+                        <th>Kết thúc</th>
+                        <th>Tổng tiền</th>
+                        <th>Trạng thái</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(stats.phieuGanNhat)}">
+                        <td colspan="6" style="text-align:center; color:#bbb; padding:28px;">Chưa có phiếu đặt nào</td>
+                    </tr>
+                    <tr th:each="p : ${stats.phieuGanNhat}">
+                        <td style="font-family:monospace; font-size:12px; color:#666;" th:text="${p.maPhieuDat}">—</td>
+                        <td style="font-weight:600;" th:text="${p.maSan}">—</td>
+                        <td style="color:#555; font-size:12.5px;"
+                            th:text="${#temporals.format(p.batDau, 'dd/MM/yyyy HH:mm')}">—</td>
+                        <td style="color:#555; font-size:12.5px;"
+                            th:text="${#temporals.format(p.ketThuc, 'dd/MM/yyyy HH:mm')}">—</td>
+                        <td>
+                                <span style="background:#eff6ff; color:#1e40af; padding:3px 8px; border-radius:6px; font-size:12px; font-weight:700;"
+                                      th:text="${#numbers.formatDecimal(p.tongTien, 0, 'COMMA', 0, 'POINT')} + ' ₫'">0 ₫</span>
+                        </td>
+                        <td>
+                                <span class="badge"
+                                      th:classappend="${p.trangThai == 'DONE'} ? ' badge-done'
+                                                    : (${p.trangThai == 'PENDING'} ? ' badge-pending'
+                                                    : (${p.trangThai == 'CANCELLED'} ? ' badge-cancelled' : ' badge-other'))"
+                                      th:text="${p.trangThai}">—</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </main>
+    </div>
+</div>
+</body>
+</html>l>

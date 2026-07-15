@@ -1,0 +1,58 @@
+/* Khung chứa Grid - Phải ép full 100% màn hình */
+.ad-container {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;          /* Khoảng cách giữa 2 card */
+    width: 100%;        /* Bung full chiều ngang */
+    padding: 0 20px;    /* Padding 2 bên lề màn hình (bạn có thể chỉnh thành 0 nếu muốn khít sát rìa) */
+    box-sizing: border-box;
+}
+
+/* Thẻ Card */
+.card {
+    position: relative;
+    width: 100%;        /* BẮT BUỘC: Xóa bỏ "width: 600px" cũ, để 100% để nó tự dãn theo cột Grid */
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+/* Hình ảnh bên trong Card */
+.card img {
+    width: 100%;
+    height: 330px;
+    object-fit: cover;
+    display: block;
+    border-radius: 16px;
+}
+
+/* Nút bấm (giữ nguyên kích thước nhỏ gọn) */
+.btn-uu-dai {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    padding: 8px 36px;
+    font-size: 13px;
+    border: none;
+    border-radius: 6px;
+    background: #ff5722;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.btn-uu-dai:hover {
+    background: #e64a19;
+    transform: scale(1.05);
+}
+
+/* Responsive cho điện thoại */
+@media (max-width: 768px) {
+    .ad-container {
+        grid-template-columns: 1fr; /* Xuống 1 hàng 1 card */
+        padding: 0 15px;
+    }
+    .card img {
+        height: 250px; /* Trên điện thoại nên giảm chiều cao xuống một chút cho đỡ nuốt màn hình */
+    }
+}

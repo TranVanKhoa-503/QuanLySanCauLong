@@ -1,0 +1,581 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <th:block th:replace="~{fragments/layout :: head(title=${cumSan?.tenCumSan ?: 'Đặt sân'})}"></th:block>
+</head>
+<body>
+
+<div class="app-container" style="display: flex; min-height: 100vh;">
+
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <div class="main-content" style="flex: 1; display: flex; flex-direction: column; min-width: 0;">
+
+        <header th:replace="~{fragments/layout :: topbar(title='Đặt lịch thi đấu')}" class="topbar"></header>
+
+        <main style="flex: 1; padding-bottom: 90px;">
+            <div class="bk-header">
+                <div class="bk-header-content">
+                    <a th:href="@{/home}" class="btn-back"><i class="bi bi-arrow-left"></i></a>
+                    <div class="flex-grow-1 min-w-0">
+                        <h1 class="bk-title text-truncate" th:text="${cumSan?.tenCumSan ?: 'Đặt sân'}">Cụm sân ABC</h1>
+                        <div class="bk-meta">
+                            <span><i class="bi bi-clock me-1"></i><span th:text="${cumSan?.gioMoCua ?: '06:00'} + ' – ' + ${cumSan?.gioDongCua ?: '22:00'}">06:00 – 22:00</span></span>
+                            <span class="mx-2 opacity-50">•</span>
+                            <span class="text-truncate"><i class="bi bi-geo-alt me-1"></i><span th:text="${cumSan?.diaChi ?: ''}">Địa chỉ</span></span>
+                        </div>
+                    </div>
+                    <button class="btn-refresh" onclick="location.reload()" title="Tải lại">
+                        <i class="bi bi-arrow-clockwise"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="date-picker-bar">
+                <div class="date-picker-scroll" id="datePicker"></div>
+            </div>
+
+            <div class="legend-bar">
+                <div class="legend-wrap">
+                    <span class="legend-dot dot-available"></span><span>Trống</span>
+                    <span class="legend-dot dot-selected ms-3"></span><span>Đang chọn</span>
+                    <span class="legend-dot dot-booked ms-3"></span><span>Đã đặt</span>
+                    <span class="legend-dot dot-locked ms-3"></span><span>Đã qua</span>
+                </div>
+            </div>
+
+            <div class="booking-grid-wrap">
+                <div id="loadingState" class="grid-loading">
+                    <div class="spinner-border text-success" role="status"></div>
+                    <p>Đang tải lịch sân...</p>
+                </div>
+
+                <div id="bookingGrid" style="display:none">
+                    <div class="grid-container" id="gridContainer">
+                    </div>
+                </div>
+            </div>
+
+            <div class="summary-bar" id="summaryBar" style="display:none">
+                <div class="summary-info">
+                    <div class="summary-detail">
+                        <i class="bi bi-dribbble me-1 text-success"></i>
+                        <span id="summaryCourtName">---</span>
+                    </div>
+                    <div class="summary-detail text-muted">
+                        <i class="bi bi-clock me-1"></i>
+                        <span id="summaryTime">---</span>
+                    </div>
+                </div>
+                <div class="summary-right">
+                    <div class="text-end me-3">
+                        <div class="text-muted" style="font-size:.75rem">Tổng tiền</div>
+                        <div class="summary-price" id="summaryPrice">0 đ</div>
+                    </div>
+                    <button class="btn btn-sz" onclick="confirmBooking()">Đặt sân ngay</button>
+                </div>
+            </div>
+
+<!--            <div class="modal fade" id="confirmModal" tabindex="-1">-->
+
+        </main>
+    </div>
+</div>
+
+<style>
+    .sz-modal-overlay {
+        position: fixed; inset: 0; z-index: 300;
+        background: rgba(0,0,0,0.45);
+        display: flex; align-items: center; justify-content: center;
+    }
+    .sz-modal-overlay .sz-modal {
+        width: 100%; max-width: 420px;
+        border-radius: 20px;
+        margin: 16px;
+    }
+    .search-drawer {
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        background: #fff;
+        border-radius: 0 0 20px 20px;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+        padding: 12px 16px 16px;
+        max-height: 80vh;
+        display: flex; flex-direction: column;
+        animation: slideDown 0.2s ease;
+    }
+    @keyframes slideDown {
+        from { transform: translateY(-20px); opacity: 0; }
+        to   { transform: translateY(0);     opacity: 1; }
+    }
+    .search-drawer-header {
+        display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+    }
+    .search-input-wrap {
+        flex: 1; position: relative; display: flex; align-items: center;
+    }
+    .search-input {
+        width: 100%; padding: 10px 36px 10px 36px;
+        border: 1.5px solid #e0e0e0; border-radius: 12px;
+        font-size: 0.95rem; outline: none; background: #f8f9fa;
+        transition: border-color 0.15s;
+    }
+    .search-input:focus { border-color: #1A7A3C; background: #fff; }
+    .search-icon-input {
+        position: absolute; left: 11px; color: #aaa; font-size: 1rem; pointer-events: none;
+    }
+    .search-clear {
+        position: absolute; right: 10px; background: none; border: none;
+        color: #bbb; cursor: pointer; padding: 0; font-size: 1rem;
+        display: flex; align-items: center;
+    }
+    .search-cancel-btn {
+        background: none; border: none; color: #1A7A3C;
+        font-weight: 700; font-size: 0.95rem; cursor: pointer; white-space: nowrap; padding: 0 4px;
+    }
+    .search-results { overflow-y: auto; flex: 1; }
+    .search-empty { text-align: center; padding: 32px 16px; }
+    .search-result-item {
+        display: flex; align-items: center; gap: 12px;
+        padding: 12px; border-radius: 12px; cursor: pointer;
+        transition: background 0.1s; text-decoration: none; color: inherit;
+    }
+    .search-result-item:hover { background: #f0faf4; }
+    .search-result-icon {
+        width: 44px; height: 44px; border-radius: 12px;
+        background: #E6F5EC; display: flex; align-items: center; justify-content: center;
+        color: #1A7A3C; font-size: 1.2rem; flex-shrink: 0;
+    }
+    .search-result-name { font-weight: 700; font-size: 0.9rem; color: #222; }
+    .search-result-meta { font-size: 0.78rem; color: #888; margin-top: 2px; }
+    .search-result-meta span + span::before { content: ' • '; }
+    .search-loading { text-align: center; padding: 24px; color: #1A7A3C; }
+    .search-no-result { text-align: center; padding: 24px; color: #999; font-size: 0.9rem; }
+
+    .bk-header {
+        background: linear-gradient(135deg, #0F4D25 0%, #1A7A3C 100%);
+        padding: 1rem 0;
+    }
+    .bk-header-content {
+        max-width: 1200px; margin: 0 auto;
+        padding: 0 1.5rem;
+        display: flex; align-items: center; gap: 12px;
+    }
+    .bk-title { color: #fff; font-weight: 900; font-size: 1.2rem; margin: 0; }
+    .bk-meta { color: rgba(255,255,255,0.75); font-size: 0.8rem; display: flex; align-items: center; overflow: hidden; }
+    .btn-back, .btn-refresh {
+        width: 36px; height: 36px;
+        background: rgba(255,255,255,0.15);
+        border: none; border-radius: 10px;
+        display: flex; align-items: center; justify-content: center;
+        color: #fff; text-decoration: none; flex-shrink: 0;
+        cursor: pointer; transition: background 0.15s;
+    }
+    .btn-back:hover, .btn-refresh:hover { background: rgba(255,255,255,0.25); color: #fff; }
+
+    .date-picker-bar { background: #fff; border-bottom: 1px solid #eee; padding: 10px 0; overflow: hidden; }
+    .date-picker-scroll { display: flex; gap: 8px; overflow-x: auto; padding: 0 16px; scrollbar-width: none; }
+    .date-picker-scroll::-webkit-scrollbar { display: none; }
+    .date-chip {
+        flex-shrink: 0;
+        width: 54px; min-height: 66px;
+        border: 1.5px solid #e0e0e0;
+        border-radius: 14px;
+        background: #fff;
+        cursor: pointer; transition: all 0.15s;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 2px;
+    }
+    .date-chip:hover { border-color: #1A7A3C; }
+    .date-chip.active { background: #1A7A3C; border-color: #1A7A3C; color: #fff !important; }
+    .date-chip.active .date-day-num, .date-chip.active .date-day-name { color: #fff !important; }
+    .date-day-name { font-size: 0.68rem; color: #999; font-weight: 600; }
+    .date-day-num { font-size: 1.1rem; font-weight: 900; color: #333; line-height: 1; }
+    .date-month { font-size: 0.65rem; color: #bbb; }
+
+    .legend-bar { background: #fff; border-bottom: 1px solid #f0f0f0; padding: 8px 16px; }
+    .legend-wrap { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; color: #666; flex-wrap: wrap; }
+    .legend-dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+    .dot-available { background: #E6F5EC; border: 1px solid #1A7A3C; }
+    .dot-selected { background: #1A7A3C; }
+    .dot-booked { background: #ffcdd2; border: 1px solid #e57373; }
+    .dot-locked { background: #eeeeee; border: 1px solid #ccc; }
+
+    .booking-grid-wrap { overflow-x: auto; padding: 16px; max-width: 1200px; margin: 0 auto; }
+    .grid-loading { text-align: center; padding: 40px; color: #1A7A3C; }
+    .grid-loading p { margin-top: 12px; font-weight: 500; }
+
+    .grid-container { display: grid; border: 1px solid #eee; border-radius: 12px; overflow: hidden; min-width: 700px; }
+    .grid-header-row { display: contents; }
+    .grid-time-header { background: #f8f8f8; padding: 8px 6px; font-size: 0.7rem; font-weight: 700; color: #999; text-align: center; border-right: 1px solid #f0f0f0; border-bottom: 1px solid #f0f0f0; }
+    .grid-court-label { background: #f8faf8; padding: 10px 12px; font-weight: 700; font-size: 0.85rem; color: #1A7A3C; display: flex; align-items: center; border-right: 1px solid #eee; border-bottom: 1px solid #f5f5f5; white-space: nowrap; }
+    .slot-cell {
+        border-right: 1px solid #f5f5f5; border-bottom: 1px solid #f5f5f5;
+        cursor: pointer; transition: all 0.1s;
+        min-height: 44px; position: relative;
+    }
+    .slot-available { background: #f0faf4; }
+    .slot-available:hover { background: #c8e6c9; }
+    .slot-selected { background: #1A7A3C !important; }
+    .slot-booked { background: #ffcdd2; cursor: not-allowed; }
+    .slot-locked { background: #f5f5f5; cursor: not-allowed; }
+    .slot-inner { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; color: transparent; }
+    .slot-selected .slot-inner { color: rgba(255,255,255,0.8); }
+
+    .summary-bar {
+        position: fixed; bottom: 0; right: 0;
+        left: 250px;
+        background: #fff;
+        box-shadow: 0 -4px 20px rgba(0,0,0,0.1);
+        padding: 12px 20px;
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 16px; z-index: 100;
+    }
+    .summary-info { flex: 1; overflow: hidden; }
+    .summary-detail { font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+    .summary-right { display: flex; align-items: center; flex-shrink: 0; }
+    .summary-price { font-size: 1.2rem; font-weight: 900; color: #1A7A3C; }
+
+    .confirm-icon {
+        width: 64px; height: 64px;
+        background: #E6F5EC;
+        border-radius: 50%;
+        border: 2px solid #c8e6c9;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 28px; color: #1A7A3C;
+    }
+    .confirm-detail {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 10px 0; border-bottom: 1px solid #f5f5f5;
+        font-size: 0.875rem;
+    }
+    .confirm-detail:last-child { border-bottom: none; }
+    .confirm-label { color: #999; display: flex; align-items: center; gap: 8px; }
+    .sz-modal { border-radius: 20px; }
+</style>
+
+<script th:inline="javascript">
+    const CUM_SAN = {
+        maCumSan: /*[[${cumSan?.maCumSan}]]*/ '',
+        tenCumSan: /*[[${cumSan?.tenCumSan}]]*/ '',
+        // Sử dụng tính năng chuyển định dạng chuỗi trực tiếp của Thymeleaf
+        gioMoCua: /*[[${#temporals.format(cumSan?.gioMoCua, 'HH:mm')}]]*/ '06:00',
+        gioDongCua: /*[[${#temporals.format(cumSan?.gioDongCua, 'HH:mm')}]]*/ '22:00',
+        diaChi: /*[[${cumSan?.diaChi}]]*/ ''
+    };
+
+    let selectedDate = new Date();
+    let selectedMaSan = null;
+    let selectedSlots = new Set();
+    let sanList = [];
+    let slotMap = {};
+
+    const DAYS = ['CN','T2','T3','T4','T5','T6','T7'];
+    const MONTHS = ['Th1','Th2','Th3','Th4','Th5','Th6','Th7','Th8','Th9','Th10','Th11','Th12'];
+
+    function initDatePicker() {
+        const picker = document.getElementById('datePicker');
+        const today = new Date();
+        for (let i = 0; i < 14; i++) {
+            const d = new Date(today);
+            d.setDate(today.getDate() + i);
+            const chip = document.createElement('div');
+            chip.className = 'date-chip' + (i === 0 ? ' active' : '');
+            chip.innerHTML = `
+                <span class="date-day-name">${DAYS[d.getDay()]}</span>
+                <span class="date-day-num">${d.getDate()}</span>
+                <span class="date-month">${MONTHS[d.getMonth()]}</span>`;
+            chip.onclick = () => selectDate(d, chip);
+            picker.appendChild(chip);
+        }
+    }
+
+    function selectDate(date, chip) {
+        document.querySelectorAll('.date-chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        selectedDate = date;
+        clearSelection();
+        loadSchedule();
+    }
+
+    async function loadSchedule() {
+        document.getElementById('loadingState').style.display = 'block';
+        document.getElementById('bookingGrid').style.display = 'none';
+
+        const dateStr = formatDateParam(selectedDate);
+        try {
+            const [sansRes, bookingsRes] = await Promise.all([
+                fetch(`/api/san/cum-san/${CUM_SAN.maCumSan}`),
+                fetch(`/api/phieu-dat/ngay?ngay=${dateStr}`)
+            ]);
+            sanList = await sansRes.json();
+            const bookings = await bookingsRes.json();
+            buildSlotMap(sanList, bookings);
+            renderGrid();
+        } catch(e) {
+            document.getElementById('loadingState').innerHTML =
+                '<i class="bi bi-wifi-off fs-2 text-muted d-block mb-2"></i><p class="text-muted">Không thể tải dữ liệu</p>';
+        }
+    }
+
+    function buildSlotMap(sans, bookings) {
+        slotMap = {};
+        const [openH, openM] = CUM_SAN.gioMoCua.split(':').map(Number);
+        const [closeH, closeM] = CUM_SAN.gioDongCua.split(':').map(Number);
+        const now = new Date();
+
+        const bookedMap = {};
+        for (const b of bookings) {
+            if (b.trangThai === 'DA_XAC_NHAN' || b.trangThai === 'CHO_XAC_NHAN') {
+                if (!bookedMap[b.maSan]) bookedMap[b.maSan] = [];
+                bookedMap[b.maSan].push({ start: new Date(b.batDau), end: new Date(b.ketThuc) });
+            }
+        }
+
+        for (const san of sans) {
+            const slots = [];
+            const base = new Date(selectedDate);
+            let cur = new Date(base);
+            cur.setHours(openH, openM, 0, 0);
+            const close = new Date(base);
+            close.setHours(closeH, closeM, 0, 0);
+
+            while (cur < close) {
+                const slotEnd = new Date(cur.getTime() + 30 * 60 * 1000);
+                const isPast = cur < now && isSameDay(selectedDate, new Date());
+                const isBooked = (bookedMap[san.maSan] || []).some(r => r.start < slotEnd && r.end > cur);
+                slots.push({
+                    maSan: san.maSan,
+                    start: new Date(cur),
+                    end: slotEnd,
+                    status: isPast ? 'locked' : isBooked ? 'booked' : 'available'
+                });
+                cur = slotEnd;
+            }
+            slotMap[san.maSan] = slots;
+        }
+    }
+
+    function renderGrid() {
+        const container = document.getElementById('gridContainer');
+        if (!sanList.length) {
+            container.innerHTML = '<div class="p-4 text-muted text-center">Không có sân nào</div>';
+            document.getElementById('loadingState').style.display = 'none';
+            document.getElementById('bookingGrid').style.display = 'block';
+            return;
+        }
+
+        const slots0 = slotMap[sanList[0].maSan] || [];
+        const timeLabels = slots0.map(s => fmtTime(s.start));
+        container.style.gridTemplateColumns = `120px repeat(${timeLabels.length}, minmax(44px, 1fr))`;
+
+        let html = '';
+        html += '<div class="grid-time-header">Sân / Giờ</div>';
+        for (const t of timeLabels) {
+            html += `<div class="grid-time-header">${t}</div>`;
+        }
+
+        for (const san of sanList) {
+            html += `<div class="grid-court-label"><i class="bi bi-dribbble me-2 text-success"></i>${san.tenSan}</div>`;
+            const slots = slotMap[san.maSan] || [];
+            for (const slot of slots) {
+                const timeKey = san.maSan + '_' + fmtTime(slot.start);
+                const cls = selectedSlots.has(timeKey)
+                    ? 'slot-cell slot-selected'
+                    : slot.status === 'booked' ? 'slot-cell slot-booked'
+                        : slot.status === 'locked' ? 'slot-cell slot-locked'
+                            : 'slot-cell slot-available';
+                const clickable = slot.status === 'available';
+                html += `<div class="${cls}" ${clickable ? `onclick="onSlotTap('${san.maSan}','${fmtTime(slot.start)}',this)"` : ''}>
+                    <div class="slot-inner">✓</div>
+                </div>`;
+            }
+        }
+        container.innerHTML = html;
+        document.getElementById('loadingState').style.display = 'none';
+        document.getElementById('bookingGrid').style.display = 'block';
+    }
+
+    function onSlotTap(maSan, timeStr, el) {
+        if (selectedMaSan && selectedMaSan !== maSan) clearSelection();
+        selectedMaSan = maSan;
+        const key = maSan + '_' + timeStr;
+
+        if (selectedSlots.has(key)) {
+            selectedSlots.delete(key);
+            if (!selectedSlots.size) selectedMaSan = null;
+        } else {
+            if (selectedSlots.size > 0 && !isAdjacent(maSan, timeStr)) {
+                clearSelection();
+                selectedMaSan = maSan;
+            }
+            selectedSlots.add(key);
+        }
+        updateUI();
+    }
+
+    function isAdjacent(maSan, timeStr) {
+        const slots = slotMap[maSan] || [];
+        const selected = [...selectedSlots].filter(k => k.startsWith(maSan + '_')).map(k => k.split('_').slice(1).join('_'));
+        if (!selected.length) return true;
+        selected.sort();
+        const earliest = selected[0];
+        const latest = selected[selected.length - 1];
+
+        const allTimes = slots.map(s => fmtTime(s.start));
+        const clickedIdx = allTimes.indexOf(timeStr);
+        const earliestIdx = allTimes.indexOf(earliest);
+        const latestIdx = allTimes.indexOf(latest);
+
+        return clickedIdx === earliestIdx - 1 || clickedIdx === latestIdx + 1;
+    }
+
+    function clearSelection() {
+        selectedMaSan = null;
+        selectedSlots.clear();
+    }
+
+    function updateUI() {
+        renderGrid();
+        if (selectedSlots.size === 0) {
+            document.getElementById('summaryBar').style.display = 'none';
+            return;
+        }
+        const san = sanList.find(s => s.maSan === selectedMaSan);
+        const keys = [...selectedSlots].map(k => k.split('_').slice(1).join('_')).sort();
+        const batDau = keys[0];
+        const lastSlot = slotMap[selectedMaSan].find(s => fmtTime(s.start) === keys[keys.length - 1]);
+        const ketThuc = fmtTime(lastSlot.end);
+        const tongGio = selectedSlots.size * 0.5;
+
+        const tongTien = tongGio * (san?.gia || 0);
+
+        document.getElementById('summaryCourtName').textContent = san?.tenSan || selectedMaSan;
+        document.getElementById('summaryTime').textContent = `${batDau} – ${ketThuc}`;
+        document.getElementById('summaryPrice').textContent = formatCurrency(tongTien);
+        document.getElementById('summaryBar').style.display = 'flex';
+    }
+
+    function confirmBooking() {
+        if (!selectedMaSan || !selectedSlots.size) return;
+
+        const keys = [...selectedSlots].map(k => k.split('_').slice(1).join('_')).sort();
+        const lastSlot = slotMap[selectedMaSan].find(s => fmtTime(s.start) === keys[keys.length - 1]);
+
+        const batDauStr = formatDateParam(selectedDate) + 'T' + keys[0] + ':00';
+        const ketThucStr = formatDateParam(selectedDate) + 'T' + fmtTime(lastSlot.end) + ':00';
+
+        const form = document.createElement('form');
+        form.method = 'GET';                          // đổi POST → GET
+        form.action = '/web/phieu-dat-san/create';   // giữ nguyên
+
+        const fields = { maSan: selectedMaSan, batDau: batDauStr, ketThuc: ketThucStr };
+        for (const [name, value] of Object.entries(fields)) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = name;
+            input.value = value;
+            form.appendChild(input);
+        }
+
+        document.body.appendChild(form);
+        form.submit();
+    }
+
+    // SAU
+
+    function fmtTime(d) {
+        return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+    }
+    function formatDateParam(d) {
+        return d.getFullYear() + '-' + (d.getMonth()+1).toString().padStart(2,'0') + '-' + d.getDate().toString().padStart(2,'0');
+    }
+    function isSameDay(a, b) {
+        return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate();
+    }
+    function formatCurrency(v) {
+        return v.toLocaleString('vi-VN') + ' đ';
+    }
+    // ── SEARCH OVERLAY ──────────────────────────────────────
+    let searchTimer = null;
+
+    function openSearch() {
+        document.getElementById('searchOverlay').style.display = 'block';
+        setTimeout(() => document.getElementById('searchInput').focus(), 100);
+    }
+
+    function closeSearchOverlay() {
+        document.getElementById('searchOverlay').style.display = 'none';
+        document.getElementById('searchInput').value = '';
+        document.getElementById('searchClear').style.display = 'none';
+        renderSearchEmpty();
+    }
+
+    function closeSearch(e) {
+        // Chỉ đóng khi click vào backdrop, không phải drawer
+        if (e.target === document.getElementById('searchOverlay')) closeSearchOverlay();
+    }
+
+    function clearSearch() {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('searchClear').style.display = 'none';
+        document.getElementById('searchInput').focus();
+        renderSearchEmpty();
+    }
+
+    function renderSearchEmpty() {
+        document.getElementById('searchResults').innerHTML = `
+        <div class="search-empty">
+            <i class="bi bi-search fs-2 text-muted d-block mb-2"></i>
+            <p class="text-muted">Nhập tên sân hoặc địa chỉ để tìm kiếm</p>
+        </div>`;
+    }
+
+    function onSearchInput(val) {
+        document.getElementById('searchClear').style.display = val ? 'flex' : 'none';
+        clearTimeout(searchTimer);
+        if (!val.trim()) { renderSearchEmpty(); return; }
+        // Debounce 350ms
+        searchTimer = setTimeout(() => doSearch(val.trim()), 350);
+    }
+
+    async function doSearch(keyword) {
+        document.getElementById('searchResults').innerHTML =
+            '<div class="search-loading"><div class="spinner-border spinner-border-sm text-success me-2"></div>Đang tìm...</div>';
+        try {
+            // Gọi API tìm sân — thay endpoint cho khớp với backend của bạn
+            const res = await fetch(`/api/cum-san/search?q=${encodeURIComponent(keyword)}`);
+            const list = await res.json();
+            renderSearchResults(list, keyword);
+        } catch(e) {
+            document.getElementById('searchResults').innerHTML =
+                '<div class="search-no-result"><i class="bi bi-wifi-off d-block mb-1"></i>Không thể kết nối</div>';
+        }
+    }
+
+    function renderSearchResults(list, keyword) {
+        if (!list.length) {
+            document.getElementById('searchResults').innerHTML =
+                `<div class="search-no-result"><i class="bi bi-search d-block mb-1"></i>Không tìm thấy "<b>${keyword}</b>"</div>`;
+            return;
+        }
+        const html = list.map(item => `
+        <a class="search-result-item" href="/booking?maCumSan=${item.maCumSan}">
+            <div class="search-result-icon"><i class="bi bi-dribbble"></i></div>
+            <div>
+                <div class="search-result-name">${item.tenCumSan}</div>
+                <div class="search-result-meta">
+                    <span><i class="bi bi-geo-alt me-1"></i>${item.diaChi || ''}</span>
+                    <span><i class="bi bi-clock me-1"></i>${item.gioMoCua || ''} – ${item.gioDongCua || ''}</span>
+                </div>
+            </div>
+        </a>`).join('');
+        document.getElementById('searchResults').innerHTML = html;
+    }
+    // ────────────────────────────────────────────────────────
+    initDatePicker();
+    loadSchedule();
+</script>
+</body>
+</html>

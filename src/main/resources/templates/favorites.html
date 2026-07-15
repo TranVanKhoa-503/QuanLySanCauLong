@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title>Sân yêu thích - SmashZone</title>
+</head>
+<body>
+<main>
+<!-- Header -->
+<div class="page-header">
+    <div class="page-header-content">
+        <a th:href="@{/account}" class="btn-back"><i class="bi bi-arrow-left"></i></a>
+        <div>
+            <h1 class="page-header-title">Sân yêu thích</h1>
+            <p class="page-header-subtitle">Những sân bạn đã lưu</p>
+        </div>
+        <span class="ms-auto header-badge"
+              th:text="${favList?.size() ?: 0} + ' sân'">0 sân</span>
+    </div>
+</div>
+
+<div class="container py-4">
+
+    <!-- Empty state -->
+    <div th:if="${favList == null or favList.isEmpty()}" class="empty-state">
+        <i class="bi bi-heart"></i>
+        <h5>Chưa có sân yêu thích nào</h5>
+        <p class="text-muted">Nhấn vào biểu tượng ♥ trên trang chủ để lưu sân</p>
+        <a th:href="@{/home}" class="btn btn-sz mt-3">Khám phá sân ngay</a>
+    </div>
+
+    <!-- Court grid -->
+    <div th:unless="${favList == null or favList.isEmpty()}" class="row g-4">
+        <div class="col-12 col-md-6 col-xl-4" th:each="court : ${favList}">
+            <div class="fav-card">
+                <!-- Court image -->
+                <div class="fav-img-wrap">
+                    <img th:src="${courtImages[court.maCumSan] ?: '/images/court-default.jpg'}"
+                         src="/images/court-default.jpg"
+                         class="fav-img" alt="court"
+                         onerror="this.src='/images/court-default.jpg'">
+                    <button class="fav-btn active"
+                            th:attr="data-ma=${court.maCumSan}"
+                            onclick="toggleFav(this)"
+                            title="Bỏ yêu thích">
+                        <i class="bi bi-heart-fill"></i>
+                    </button>
+                    <div class="court-hours-chip">
+                        <i class="bi bi-clock me-1"></i>
+                        <span th:text="${court.gioMoCua?.substring(0,5) ?: '06:00'} + '–' + ${court.gioDongCua?.substring(0,5) ?: '22:00'}">06:00–22:00</span>
+                    </div>
+                </div>
+
+                <!-- Card body -->
+                <div class="fav-card-body">
+                    <h6 class="fav-name" th:text="${court.tenCumSan}">Cụm sân ABC</h6>
+                    <div class="fav-address">
+                        <i class="bi bi-geo-alt text-success"></i>
+                        <span th:text="${court.diaChi}">123 Đường ABC, Q.1</span>
+                    </div>
+                    <p class="fav-desc text-muted" th:text="${court.moTa}">Mô tả sân...</p>
+                </div>
+
+                <!-- Card footer -->
+                <div class="fav-card-footer">
+                    <div class="fav-price">
+                        <span class="text-muted" style="font-size:.75rem">Từ</span>
+                        <span class="price-text" th:text="${#numbers.formatDecimal(court.giaTheoGio ?: 0, 0, 'COMMA', 0, 'POINT')} + ' đ/h'">0 đ/h</span>
+                    </div>
+                    <a th:href="@{/booking-schedule(maCumSan=${court.maCumSan})}"
+                       class="btn btn-sz btn-sm">
+                        <i class="bi bi-calendar-check me-1"></i>Đặt sân
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.page-header { background: linear-gradient(135deg,#0F4D25 0%,#1A7A3C 100%); padding: 1.5rem 0; }
+.page-header-content { max-width:1200px; margin:0 auto; padding:0 1.5rem; display:flex; align-items:center; gap:1rem; }
+.page-header-title { color:#fff; font-weight:900; font-size:1.4rem; margin:0; }
+.page-header-subtitle { color:rgba(255,255,255,.75); margin:0; font-size:.85rem; }
+.btn-back { width:36px;height:36px;background:rgba(255,255,255,.15);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;flex-shrink:0;transition:background .15s; }
+.btn-back:hover { background:rgba(255,255,255,.25);color:#fff; }
+.header-badge { background:#FFD600;color:#0F4D25;font-weight:900;font-size:.78rem;padding:4px 12px;border-radius:10px;white-space:nowrap; }
+
+.empty-state { text-align:center;padding:60px 20px; }
+.empty-state i { font-size:56px;color:#f8bbd0;display:block;margin-bottom:16px; }
+.empty-state h5 { font-weight:800;color:#333; }
+
+.fav-card { background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.08);transition:transform .2s,box-shadow .2s; }
+.fav-card:hover { transform:translateY(-4px);box-shadow:0 10px 28px rgba(0,0,0,.12); }
+.fav-img-wrap { position:relative;height:200px;overflow:hidden; }
+.fav-img { width:100%;height:100%;object-fit:cover;transition:transform .3s; }
+.fav-card:hover .fav-img { transform:scale(1.05); }
+.fav-btn {
+    position:absolute;top:12px;right:12px;
+    width:36px;height:36px;border:none;border-radius:50%;
+    background:rgba(255,255,255,.9);
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;transition:all .15s;
+    color:#ccc;font-size:16px;
+}
+.fav-btn.active { color:#e91e63; }
+.fav-btn:hover { transform:scale(1.1); }
+.court-hours-chip {
+    position:absolute;bottom:10px;left:10px;
+    background:rgba(0,0,0,.55);color:#fff;
+    font-size:.72rem;font-weight:600;
+    padding:4px 10px;border-radius:20px;
+    backdrop-filter:blur(4px);
+}
+.fav-card-body { padding:14px 16px 8px; }
+.fav-name { font-weight:800;font-size:1rem;margin-bottom:6px;color:#0D2E18; }
+.fav-address { display:flex;align-items:flex-start;gap:6px;font-size:.82rem;color:#666;margin-bottom:6px; }
+.fav-address i { flex-shrink:0;margin-top:2px; }
+.fav-desc { font-size:.8rem;margin:0;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden; }
+.fav-card-footer { padding:10px 16px 16px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #f5f5f5; }
+.fav-price { display:flex;flex-direction:column; }
+.price-text { font-size:1.05rem;font-weight:900;color:#1A7A3C; }
+</style>
+
+<script th:inline="javascript">
+function toggleFav(btn) {
+    const maCumSan = btn.dataset.ma;
+    fetch(`/api/favorites/toggle?maCumSan=${maCumSan}`, { method: 'POST' })
+        .then(r => r.json())
+        .then(data => {
+            if (!data.isFav) {
+                // Remove card with animation
+                const card = btn.closest('.col-12');
+                card.style.transition = 'opacity .3s, transform .3s';
+                card.style.opacity = '0';
+                card.style.transform = 'scale(0.9)';
+                setTimeout(() => card.remove(), 300);
+            }
+        });
+}
+</script>
+</main>
+</body>
+</html>

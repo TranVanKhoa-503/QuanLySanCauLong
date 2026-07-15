@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title>Chính sách &amp; Bảo mật - SmashZone</title>
+</head>
+<body>
+<main>
+<!-- Header -->
+<div class="page-header">
+    <div class="page-header-content">
+        <a th:href="@{/account}" class="btn-back"><i class="bi bi-arrow-left"></i></a>
+        <div>
+            <h1 class="page-header-title">Chính sách &amp; Bảo mật</h1>
+            <p class="page-header-subtitle">Điều khoản sử dụng SmashZone</p>
+        </div>
+    </div>
+</div>
+
+<div class="container py-4" style="max-width:860px">
+    <div class="policy-section">
+        <div class="policy-section-title">1. Điều khoản sử dụng</div>
+        <div class="policy-section-body">Bằng cách sử dụng ứng dụng SmashZone, bạn đồng ý tuân thủ các điều khoản và điều kiện được quy định dưới đây. SmashZone có quyền thay đổi điều khoản bất kỳ lúc nào mà không cần thông báo trước.</div>
+    </div>
+    <div class="policy-section">
+        <div class="policy-section-title">2. Đặt sân &amp; Thanh toán</div>
+        <div class="policy-section-body">Người dùng phải thanh toán đúng hạn sau khi xác nhận đặt sân. Mọi giao dịch phải được thực hiện qua các kênh thanh toán chính thức của SmashZone. Chúng tôi không chịu trách nhiệm với các giao dịch ngoài hệ thống.</div>
+    </div>
+    <div class="policy-section">
+        <div class="policy-section-title">3. Chính sách huỷ đặt sân</div>
+        <div class="policy-section-body">Người dùng có thể huỷ đặt sân trước 2 giờ mà không mất phí. Huỷ trong vòng 2 giờ trước giờ chơi sẽ bị tính 50% phí huỷ. Không hoàn tiền cho trường hợp huỷ trong vòng 30 phút.</div>
+    </div>
+    <div class="policy-section">
+        <div class="policy-section-title">4. Bảo mật thông tin</div>
+        <div class="policy-section-body">SmashZone cam kết bảo vệ thông tin cá nhân của người dùng. Chúng tôi không chia sẻ dữ liệu với bên thứ ba trừ khi có sự đồng ý của bạn hoặc theo yêu cầu pháp lý. Dữ liệu được mã hóa và lưu trữ an toàn.</div>
+    </div>
+    <div class="policy-section">
+        <div class="policy-section-title">5. Quyền và nghĩa vụ người dùng</div>
+        <div class="policy-section-body">Người dùng có trách nhiệm cung cấp thông tin chính xác khi đăng ký. Nghiêm cấm sử dụng ứng dụng cho các mục đích bất hợp pháp. SmashZone có quyền khoá tài khoản vi phạm mà không cần thông báo.</div>
+    </div>
+    <div class="policy-section">
+        <div class="policy-section-title">6. Giải quyết tranh chấp</div>
+        <div class="policy-section-body">Mọi tranh chấp phát sinh sẽ được giải quyết thông qua thương lượng. Nếu không đạt được thỏa thuận, các bên có thể đưa ra Tòa án nhân dân có thẩm quyền tại TP. Hồ Chí Minh để giải quyết.</div>
+    </div>
+    <div class="policy-section">
+        <div class="policy-section-title">7. Liên hệ</div>
+        <div class="policy-section-body">
+            <div class="contact-row"><i class="bi bi-envelope-fill text-success me-2"></i>Email hỗ trợ: <strong>support@smashzone.vn</strong></div>
+            <div class="contact-row"><i class="bi bi-telephone-fill text-success me-2"></i>Hotline: <strong>1800 1234</strong> (miễn phí)</div>
+            <div class="contact-row"><i class="bi bi-clock-fill text-success me-2"></i>Giờ hỗ trợ: <strong>7:00 – 22:00</strong> hàng ngày</div>
+        </div>
+    </div>
+</div>
+
+<style>
+.page-header { background:linear-gradient(135deg,#0F4D25 0%,#1A7A3C 100%);padding:1.5rem 0; }
+.page-header-content { max-width:860px;margin:0 auto;padding:0 1.5rem;display:flex;align-items:center;gap:1rem; }
+.page-header-title { color:#fff;font-weight:900;font-size:1.4rem;margin:0; }
+.page-header-subtitle { color:rgba(255,255,255,.75);margin:0;font-size:.85rem; }
+.btn-back { width:36px;height:36px;background:rgba(255,255,255,.15);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;flex-shrink:0;transition:background .15s; }
+.btn-back:hover { background:rgba(255,255,255,.25);color:#fff; }
+
+.policy-section {
+    background:#fff;border-radius:14px;padding:20px;margin-bottom:12px;
+    box-shadow:0 2px 10px rgba(0,0,0,.05);
+}
+.policy-section-title { color:#1A7A3C;font-weight:800;font-size:.9rem;margin-bottom:10px; }
+.policy-section-body { color:#666;font-size:.875rem;line-height:1.7; }
+.contact-row { margin-bottom:6px;font-size:.875rem;color:#555; }
+</style>
+</main>
+</body>
+</html>

@@ -1,0 +1,21 @@
+body {
+    margin: 0;
+    background: #f5f5f5;
+    font-family: Arial, sans-serif;
+}
+
+.container-home {
+    width: 98%; /* Chiếm 98% chiều rộng màn hình, sát rạt hai bên rìa */
+    max-width: none; /* Xóa bỏ mọi giới hạn để card kéo giãn hết cỡ trên màn hình lớn */
+    margin: 20px auto; /* Cân đối lại khoảng cách trên dưới */
+}
+
+.card-list {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px; /* Giảm nhẹ khoảng cách giữa các card từ 20px xuống 16px để nhường chỗ cho chiều ngang card dài ra */
+}
+
+.card-item {
+    width: 100%; /* Đảm bảo card item luôn điền đầy cột grid */
+}

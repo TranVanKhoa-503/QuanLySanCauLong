@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{admin/layout_admin :: head('Người dùng')}"/>
+<style>
+    body { background-color: #f4f6f8; margin: 0; padding: 0; }
+    .main-content { margin-left: 260px; min-height: 100vh; display: flex; flex-direction: column; }
+    .admin-container { flex: 1; padding: 24px; background: #f4f6f8; }
+    .panel-card { background: #fff; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.02); border: 1px solid #eef2f0; padding: 24px; margin-bottom: 24px; }
+    .btn-action-add { background: linear-gradient(135deg, #1A7A3C 0%, #0F4D25 100%); color: white; border: none; font-weight: 700; border-radius: 10px; padding: 10px 18px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; text-decoration: none; font-size: 14px; }
+    .btn-action-add:hover { opacity: .88; }
+    .custom-table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 16px; }
+    .custom-table th { background: #fafbfc; color: #72777A; font-weight: 700; font-size: 0.82rem; text-transform: uppercase; padding: 14px 18px; border-bottom: 2px solid #edf2f7; text-align: left; }
+    .custom-table td { padding: 14px 18px; border-bottom: 1px solid #edf2f7; font-size: 0.9rem; color: #1A1C1E; vertical-align: middle; }
+    .custom-table tbody tr:hover td { background: #f9fbf9; }
+
+    /* Modal */
+    .admin-modal { display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,0.4); backdrop-filter: blur(4px); align-items: center; justify-content: center; }
+    .modal-box { background: #fff; border-radius: 16px; width: 100%; max-width: 520px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.15); }
+    .modal-header { background: #0F4D25; color: #fff; padding: 16px 22px; display: flex; justify-content: space-between; align-items: center; }
+    .modal-header h3 { margin: 0; font-size: 15px; font-weight: 800; }
+    .modal-header-edit { background: #2b2d42; }
+    .modal-body { padding: 22px; }
+    .modal-footer { padding: 14px 22px; background: #f8f9fa; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 10px; }
+    .modal-footer .btn-cancel { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 8px 16px; cursor: pointer; font-size: 13.5px; color: #555; font-weight: 600; }
+    .modal-footer .btn-submit { border: none; border-radius: 8px; padding: 8px 18px; cursor: pointer; font-size: 13.5px; font-weight: 700; color: #fff; }
+
+    /* Form inside modal */
+    .form-label { font-size: 12.5px; font-weight: 700; color: #444; display: block; margin-bottom: 5px; }
+    .form-group { margin-bottom: 14px; }
+    .form-control-custom { width: 100%; padding: 10px 13px; border: 1.5px solid #cbd5e1; border-radius: 10px; outline: none; box-sizing: border-box; font-size: 13.5px; font-family: Inter, sans-serif; transition: border .2s; }
+    .form-control-custom:focus { border-color: #1A7A3C; }
+    .form-control-custom:disabled { background: #f5f5f5; color: #999; cursor: not-allowed; }
+    .form-section { font-size: 10.5px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: #0F4D25; padding-bottom: 7px; border-bottom: 2px solid #e8f5e9; margin-bottom: 14px; }
+
+    /* Role badge */
+    .badge-admin { background: #e8f0e8; color: #0F4D25; }
+    .badge-owner { background: #fff8e1; color: #e65100; }
+    .badge-user  { background: #f3f3f3; color: #555; }
+    .role-badge { display: inline-flex; padding: 3px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 700; }
+
+    /* Search */
+    .search-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .search-input-wrap { position: relative; flex: 1; min-width: 220px; }
+    .search-input-wrap svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #aaa; pointer-events: none; }
+    .search-input-wrap input { width: 100%; padding: 9px 12px 9px 34px; border: 1px solid #dde3dd; border-radius: 8px; font-size: 13.5px; outline: none; box-sizing: border-box; }
+    .filter-select { padding: 9px 32px 9px 12px; border: 1px solid #dde3dd; border-radius: 8px; font-size: 13.5px; appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpolyline points='6,9 12,15 18,9'/%3E%3C/svg%3E") no-repeat right 10px center; cursor: pointer; }
+    .btn-filter { padding: 9px 16px; border: 1px solid #c8d8c8; border-radius: 8px; background: #f0f4f0; color: #0F4D25; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .btn-clear  { padding: 9px 14px; border: 1px solid #ddd; border-radius: 8px; font-size: 13px; color: #666; text-decoration: none; background: #fff; }
+
+    /* Avatar */
+    .avatar-sm { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; flex-shrink: 0; }
+
+    /* Alert */
+    .alert { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 10px; margin-bottom: 18px; font-size: 14px; font-weight: 600; }
+    .alert-success { background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; }
+    .alert-error   { background: #fdecea; color: #c62828; border: 1px solid #ef9a9a; }
+
+    /* Detail modal */
+    .detail-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid #f4f6f4; font-size: 13px; }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-label { color: #888; display: flex; align-items: center; gap: 7px; font-weight: 500; }
+    .detail-value { font-weight: 700; color: #1a1a1a; }
+</style>
+
+<body>
+<div style="display: flex; min-height: 100vh;">
+    <aside th:replace="~{admin/layout_admin :: sidebar}"></aside>
+
+    <div class="main-content">
+        <header th:replace="~{admin/layout_admin :: topbar('Quản lý Người dùng')}"></header>
+
+        <main class="admin-container">
+
+            <!-- Flash messages -->
+            <div th:if="${successMsg}" class="alert alert-success">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>
+                <span th:text="${successMsg}"></span>
+            </div>
+            <div th:if="${errorMsg}" class="alert alert-error">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <span th:text="${errorMsg}"></span>
+            </div>
+
+            <!-- Panel -->
+            <div class="panel-card" style="border-top: 4px solid #1A7A3C;">
+
+                <!-- Header -->
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px;">
+                    <div>
+                        <h3 style="font-weight: 800; font-size: 1.1rem; color: #0D2E18; margin: 0;">Danh sách người dùng</h3>
+                        <p style="color: #72777A; font-size: 0.8rem; margin: 3px 0 0 0;">
+                            Tổng cộng <strong th:text="${totalUsers}">0</strong> tài khoản trong hệ thống
+                        </p>
+                    </div>
+                    <button class="btn-action-add" onclick="openAddModal()">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Thêm người dùng
+                    </button>
+                </div>
+
+                <!-- Search & Filter -->
+                <form th:action="@{/admin/users}" method="get" class="search-bar">
+                    <div class="search-input-wrap">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="text" name="search" th:value="${search}" placeholder="Tìm theo username hoặc họ tên..."/>
+                    </div>
+                    <select name="role" class="filter-select">
+                        <option value="">Tất cả vai trò</option>
+                        <option value="ADMIN" th:selected="${roleFilter=='ADMIN'}">Admin</option>
+                        <option value="OWNER" th:selected="${roleFilter=='OWNER'}">Chủ sân</option>
+                        <option value="USER"  th:selected="${roleFilter=='USER'}">Người dùng</option>
+                    </select>
+                    <button type="submit" class="btn-filter">Lọc</button>
+                    <a th:href="@{/admin/users}" class="btn-clear">Xóa lọc</a>
+                </form>
+
+                <!-- Table -->
+                <table class="custom-table">
+                    <thead>
+                    <tr>
+                        <th>Người dùng</th>
+                        <th>Email</th>
+                        <th>Số điện thoại</th>
+                        <th>Vai trò</th>
+                        <th style="text-align:center; width:150px;">Hành động</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(users)}">
+                        <td colspan="5" style="text-align:center; color:#bbb; padding:40px;">
+                            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" style="display:block;margin:0 auto 10px;opacity:.4"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            Không tìm thấy người dùng nào
+                        </td>
+                    </tr>
+                    <tr th:each="u : ${users}">
+                        <!-- Người dùng -->
+                        <td>
+                            <a th:href="@{/admin/users/stats(username=${u.username})}" style="text-decoration: none; display: block;">
+                                <div style="display:flex; align-items:center; gap:11px; cursor: pointer;">
+
+                                    <div class="avatar-sm"
+                                         th:text="${#strings.substring(u.username,0,1).toUpperCase()}"
+                                         th:style="${u.role=='ADMIN'} ? 'background:#0F4D25;color:#fff;' : (${u.role=='OWNER'} ? 'background:#FFD600;color:#0F4D25;' : 'background:#e8f5e9;color:#2e7d32;')">U</div>
+
+                                    <div>
+                                        <div class="user-link-name" style="font-weight:700; color:#1A7A3C;" th:text="${u.fullName ?: u.username}">Tên</div>
+                                        <div style="font-size:12px; color:#aaa;" th:text="'@' + ${u.username}">@user</div>
+                                    </div>
+
+                                </div>
+                            </a>
+                        </td>
+                        <td style="color:#666;" th:text="${u.email ?: '—'}">—</td>
+                        <td style="color:#666;" th:text="${u.phoneNumber ?: '—'}">—</td>
+                        <td>
+                                <span class="role-badge"
+                                      th:classappend="${u.role=='ADMIN'} ? ' badge-admin' : (${u.role=='OWNER'} ? ' badge-owner' : ' badge-user')"
+                                      th:text="${u.role ?: 'USER'}">USER</span>
+                        </td>
+                        <!-- Actions -->
+                        <td style="text-align:center;">
+                            <!-- Xem -->
+                            <button style="color:#1565c0; background:none; border:none; cursor:pointer; font-size:13px; font-weight:600;"
+                                    th:attr="data-username=${u.username}, data-fullname=${u.fullName}, data-email=${u.email}, data-phone=${u.phoneNumber}, data-role=${u.role}"
+                                    onclick="openDetailModal(this)">👁 Xem</button>
+
+                            <!-- Sửa -->
+                            <button style="color:#1e3a8a; background:none; border:none; cursor:pointer; margin-left:8px; font-size:13px; font-weight:600;"
+                                    th:attr="data-username=${u.username}, data-fullname=${u.fullName}, data-email=${u.email}, data-phone=${u.phoneNumber}, data-role=${u.role}"
+                                    onclick="openEditModal(this)">✏️ Sửa</button>
+
+                            <!-- Xóa -->
+                            <form th:action="@{/admin/users/{u}/delete(u=${u.username})}" method="post" style="display:inline;"
+                                  onsubmit="return confirm('Xác nhận xóa người dùng ' + this.dataset.name + '?')"
+                                  th:attr="data-name=${u.username}">
+                                <button type="submit" style="color:#dc2626; background:none; border:none; cursor:pointer; margin-left:8px; font-size:13px; font-weight:600;">❌ Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+
+<!-- ═══════════════════════════════════
+     MODAL: THÊM NGƯỜI DÙNG
+═══════════════════════════════════ -->
+<div class="admin-modal" id="addModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>👤 Thêm người dùng mới</h3>
+            <button onclick="closeModal('addModal')" style="color:#fff;background:none;border:none;font-size:20px;cursor:pointer;">×</button>
+        </div>
+        <form th:action="@{/admin/users/create}" method="post">
+            <div class="modal-body">
+                <div class="form-section">Thông tin đăng nhập</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                    <div class="form-group">
+                        <label class="form-label">Username <span style="color:#e53935;">*</span></label>
+                        <input type="text" name="username" class="form-control-custom" placeholder="vd: nguyenvan01" required/>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Mật khẩu <span style="color:#e53935;">*</span></label>
+                        <div style="position:relative;">
+                            <input type="password" name="password" id="addPwd" class="form-control-custom" placeholder="••••••••" required style="padding-right:38px;"/>
+                            <button type="button" onclick="togglePwd('addPwd','addEye')" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#aaa;">
+                                <svg id="addEye" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section" style="margin-top:16px;">Thông tin cá nhân</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                    <div class="form-group">
+                        <label class="form-label">Họ và tên</label>
+                        <input type="text" name="fullName" class="form-control-custom" placeholder="Nguyễn Văn A"/>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Vai trò <span style="color:#e53935;">*</span></label>
+                        <select name="role" class="form-control-custom" required>
+                            <option value="">-- Chọn vai trò --</option>
+                            <option value="ADMIN">🔐 Admin</option>
+                            <option value="OWNER">🏟 Chủ sân</option>
+                            <option value="USER">👤 Người dùng</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" class="form-control-custom" placeholder="example@email.com"/>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Số điện thoại</label>
+                        <input type="tel" name="phoneNumber" class="form-control-custom" placeholder="0901234567"/>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-cancel" onclick="closeModal('addModal')">Hủy</button>
+                <button type="submit" class="btn-submit" style="background:#0F4D25;">💾 Tạo tài khoản</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<!-- ═══════════════════════════════════
+     MODAL: SỬA NGƯỜI DÙNG
+═══════════════════════════════════ -->
+<div class="admin-modal" id="editModal">
+    <div class="modal-box">
+        <div class="modal-header modal-header-edit">
+            <h3>✏️ Chỉnh sửa người dùng</h3>
+            <button onclick="closeModal('editModal')" style="color:#fff;background:none;border:none;font-size:20px;cursor:pointer;">×</button>
+        </div>
+        <form id="editForm" method="post">
+            <div class="modal-body">
+                <div class="form-section">Thông tin đăng nhập</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                    <div class="form-group">
+                        <label class="form-label">Username</label>
+                        <input type="text" id="edit_username" class="form-control-custom" disabled/>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Mật khẩu mới <span style="font-size:11px;color:#aaa;font-weight:500;">(để trống = không đổi)</span></label>
+                        <div style="position:relative;">
+                            <input type="password" name="password" id="editPwd" class="form-control-custom" placeholder="••••••••" style="padding-right:38px;"/>
+                            <button type="button" onclick="togglePwd('editPwd','editEye')" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#aaa;">
+                                <svg id="editEye" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section" style="margin-top:16px;">Thông tin cá nhân</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                    <div class="form-group">
+                        <label class="form-label">Họ và tên</label>
+                        <input type="text" name="fullName" id="edit_fullName" class="form-control-custom" placeholder="Nguyễn Văn A"/>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Vai trò <span style="color:#e53935;">*</span></label>
+                        <select name="role" id="edit_role" class="form-control-custom" required>
+                            <option value="ADMIN">🔐 Admin</option>
+                            <option value="OWNER">🏟 Chủ sân</option>
+                            <option value="USER">👤 Người dùng</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" id="edit_email" class="form-control-custom" placeholder="example@email.com"/>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Số điện thoại</label>
+                        <input type="tel" name="phoneNumber" id="edit_phone" class="form-control-custom" placeholder="0901234567"/>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-cancel" onclick="closeModal('editModal')">Hủy</button>
+                <button type="submit" class="btn-submit" style="background:#2b2d42;">✅ Lưu thay đổi</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<!-- ═══════════════════════════════════
+     MODAL: XEM CHI TIẾT
+═══════════════════════════════════ -->
+<div class="admin-modal" id="detailModal">
+    <div class="modal-box">
+        <div class="modal-header" style="background:#1565c0;">
+            <h3>👁 Chi tiết người dùng</h3>
+            <button onclick="closeModal('detailModal')" style="color:#fff;background:none;border:none;font-size:20px;cursor:pointer;">×</button>
+        </div>
+        <div class="modal-body">
+            <!-- Avatar + name -->
+            <div style="display:flex; align-items:center; gap:14px; margin-bottom:18px; padding-bottom:16px; border-bottom:1px solid #f0f4f0;">
+                <div id="detail_avatar" style="width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;flex-shrink:0;background:#e8f5e9;color:#2e7d32;">U</div>
+                <div>
+                    <div id="detail_fullName" style="font-size:16px; font-weight:800; color:#1a1a1a;">—</div>
+                    <div id="detail_usernameTag" style="font-size:12.5px; color:#aaa; margin-top:2px;">@—</div>
+                </div>
+                <span id="detail_roleBadge" class="role-badge badge-user" style="margin-left:auto;">USER</span>
+            </div>
+
+            <div class="detail-row">
+                <span class="detail-label">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                    Email
+                </span>
+                <span class="detail-value" id="detail_email">—</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 10.2 19.79 19.79 0 0 1 1.62 1.64 2 2 0 0 1 3.62 0h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 7.91a16 16 0 0 0 5.99 5.99l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                    Số điện thoại
+                </span>
+                <span class="detail-value" id="detail_phone">—</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    Vai trò
+                </span>
+                <span class="detail-value" id="detail_role">—</span>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn-cancel" onclick="closeModal('detailModal')">Đóng</button>
+            <button type="button" class="btn-submit" style="background:#0F4D25;" id="detail_editBtn" onclick="switchToEdit()">✏️ Chỉnh sửa</button>
+        </div>
+    </div>
+</div>
+
+
+<script>
+    // ─── Modal helpers ───────────────────────────────
+    function openModal(id)  { document.getElementById(id).style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    // Close on backdrop click
+    document.querySelectorAll('.admin-modal').forEach(m => {
+        m.addEventListener('click', e => { if (e.target === m) m.style.display = 'none'; });
+    });
+
+    // ─── Add ─────────────────────────────────────────
+    function openAddModal() { openModal('addModal'); }
+
+    // ─── Detail ──────────────────────────────────────
+    let _currentUser = {};
+    function openDetailModal(btn) {
+        _currentUser = {
+            username : btn.dataset.username,
+            fullName : btn.dataset.fullname || '',
+            email    : btn.dataset.email    || '',
+            phone    : btn.dataset.phone    || '',
+            role     : btn.dataset.role     || 'USER'
+        };
+        const d = _currentUser;
+
+        document.getElementById('detail_fullName').textContent    = d.fullName || d.username;
+        document.getElementById('detail_usernameTag').textContent = '@' + d.username;
+        document.getElementById('detail_email').textContent       = d.email  || '—';
+        document.getElementById('detail_phone').textContent       = d.phone  || '—';
+        document.getElementById('detail_role').textContent        = d.role;
+
+        const av = document.getElementById('detail_avatar');
+        av.textContent = d.username[0].toUpperCase();
+        av.style.background = d.role==='ADMIN' ? '#0F4D25' : (d.role==='OWNER' ? '#FFD600' : '#e8f5e9');
+        av.style.color       = d.role==='ADMIN' ? '#fff'    : (d.role==='OWNER' ? '#0F4D25' : '#2e7d32');
+
+        const rb = document.getElementById('detail_roleBadge');
+        rb.textContent = d.role;
+        rb.className   = 'role-badge ' + (d.role==='ADMIN' ? 'badge-admin' : (d.role==='OWNER' ? 'badge-owner' : 'badge-user'));
+
+        openModal('detailModal');
+    }
+
+    function switchToEdit() {
+        closeModal('detailModal');
+        openEditModal({ dataset: _currentUser });
+    }
+
+    // ─── Edit ─────────────────────────────────────────
+    function openEditModal(btn) {
+        const d = btn.dataset;
+        document.getElementById('edit_username').value         = d.username;
+        document.getElementById('edit_fullName').value         = d.fullname || '';
+        document.getElementById('edit_email').value            = d.email    || '';
+        document.getElementById('edit_phone').value            = d.phone    || '';
+        document.getElementById('edit_role').value             = d.role     || 'USER';
+        document.getElementById('editPwd').value               = '';
+
+        // Set form action dynamically
+        document.getElementById('editForm').action = '/admin/users/' + d.username + '/edit';
+
+        openModal('editModal');
+    }
+
+    // ─── Password toggle ──────────────────────────────
+    function togglePwd(inputId, iconId) {
+        const inp = document.getElementById(inputId);
+        const ico = document.getElementById(iconId);
+        if (inp.type === 'password') {
+            inp.type = 'text';
+            ico.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
+        } else {
+            inp.type = 'password';
+            ico.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+        }
+    }
+</script>
+
+</body>
+</html>

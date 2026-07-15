@@ -1,0 +1,215 @@
+:root {
+    --primary-green: #10b981;
+    --dark-green: #064e3b;
+    --soft-white: #ffffff;
+    --text-main: #1f2937;
+    --text-muted: #6b7280;
+    --shadow-sm: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Inter', sans-serif;
+}
+
+body {
+    background-color: #f8fafc;
+}
+
+.container {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+/* Header Styles */
+.main-header {
+    background: linear-gradient(135deg, #065f46 0%, #059669 100%);
+    padding: 20px 0 50px 0; /* Padding bottom lớn để tạo khoảng trống cho search bar */
+    color: white;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.user-profile {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.avatar-wrapper {
+    position: relative;
+}
+
+.avatar-img {
+    width: 52px;
+    height: 52px;
+}
+
+.welcome-text {
+    font-size: 13px;
+    opacity: 0.8;
+    display: block;
+    margin-bottom: 2px;
+}
+
+.user-name {
+    font-size: 20px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.verify-icon {
+    font-size: 14px;
+    color: #fbbf24;
+}
+
+.header-btns {
+    display: flex;
+    gap: 12px;
+}
+
+.icon-circle-btn:hover {
+    background: rgba(255, 255, 255, 0.25);
+}
+
+.star-custom { color: #f87171; }
+
+.notif-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 8px;
+    height: 8px;
+    background: #f87171;
+    border-radius: 50%;
+    border: 2px solid #065f46;
+}
+
+/* Search Bar Styles */
+.search-container {
+    margin-top: -30px; /* Đè lên header */
+}
+
+/* ===================================================
+   CÁC THÀNH PHẦN ĐÃ GIẢM BO GÓC DƯỚI ĐÂY
+   =================================================== */
+
+.search-wrapper {
+    background: white;
+    border-radius: 8px; /* GIẢM Ở ĐÂY: Từ 20px xuống còn 6px */
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    box-shadow: var(--shadow-sm);
+}
+
+.search-main {
+    flex: 0 0 50%;
+    display: flex;
+    align-items: center;
+    padding: 0 15px;
+    background: #f1f5f9;
+    border-radius: 8px; /* GIẢM Ở ĐÂY: Từ 14px xuống còn 4px */
+    height: 45px;
+}
+
+.search-icon {
+    color: #94a3b8;
+    margin-right: 12px;
+}
+
+.search-main input {
+    border: none;
+    background: none;
+    outline: none;
+    width: 100%;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text-main);
+}
+
+.filter-btn {
+    border: none;
+    background: white;
+    width: 34px;
+    height: 34px;
+    border-radius: 6px; /* GIẢM Ở ĐÂY: Từ 10px xuống còn 4px */
+    color: var(--primary-green);
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+}
+
+/* =================================================== */
+
+.quick-actions {
+    flex: 1;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 0 10px 0 20px;
+}
+
+.action-item {
+    flex: 1;
+    text-decoration: none;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    padding: 0 15px;
+    transition: 0.3s;
+}
+
+.action-icon {
+    padding: 5px;
+    font-size: 18px;
+}
+
+.action-item span {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.map { color: #10b981; }
+.calendar { color: #10b981; }
+.heart { color: #10b981; }
+
+.divider {
+    width: 1px;
+    height: 30px;
+    background: #e2e8f0;
+}
+
+.action-item:hover {
+    transform: translateY(-2px);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .quick-actions span {
+        display: none;
+    }
+    .search-wrapper {
+        flex-direction: column;
+        padding: 15px;
+    }
+    .quick-actions {
+        width: 100%;
+        justify-content: space-between;
+        margin-top: 15px;
+        padding: 0;
+    }
+    .divider { display: none; }
+}

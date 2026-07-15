@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <head th:replace="~{fragments/layout :: head('Nổi Bật - SmashZone')}"></head>
+</head>
+<style>
+    body { background-color: #f4f6f8; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+    .user-layout { display: flex; min-height: 100vh; width: 100%; }
+    .main-content { flex: 1; display: flex; flex-direction: column; min-width: 0; background: #f4f6f8; }
+
+    .page-header { background:linear-gradient(135deg,#0F4D25 0%,#1A7A3C 100%);padding:2rem 0 1.5rem; }
+    .page-header-content { max-width:1200px;margin:0 auto;padding:0 1.5rem;display:flex;align-items:center;gap:1rem; }
+    .page-header-icon { width:52px;height:52px;background:rgba(255,255,255,.15);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:24px;color:#FFD600; }
+    .page-header-title { color:#fff;font-weight:900;font-size:1.8rem;margin:0; }
+    .page-header-subtitle { color:rgba(255,255,255,.75);margin:0;font-size:.9rem; }
+
+    .section-label { display:flex;align-items:center;gap:10px;font-weight:900;font-size:1rem;color:#0D2E18; }
+    .label-bar { width:4px;height:20px;border-radius:2px; }
+
+    .empty-state { text-align:center;padding:60px 20px;color:#999; }
+    .empty-state i { font-size:52px;display:block;margin-bottom:12px;color:#ccc; }
+
+    /* Hero Card - ĐÃ CẬP NHẬT ĐỂ SỬA LỖI */
+    .hero-card {
+        position:relative;
+        min-height:360px;
+        height: auto;
+        border-radius:28px;
+        overflow:hidden;
+        box-shadow:0 20px 50px rgba(13,59,32,.45);cursor:pointer;
+        transition:transform .2s,box-shadow .2s;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+    }
+    .hero-card:hover { transform:translateY(-4px);box-shadow:0 28px 60px rgba(13,59,32,.5); }
+    .hero-card-bg { position:absolute;inset:0;background:linear-gradient(135deg,#0D3B20 0%,#1A7A3C 50%,#2E9E50 100%); }
+    .court-pattern {
+        position:absolute;inset:0;
+        background-image:
+                linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
+        background-size:40px 40px;
+    }
+    .glow-circle { position:absolute;border-radius:50%;background:rgba(255,214,0,.07); }
+    .glow-1 { width:200px;height:200px;top:-60px;right:-60px; }
+    .glow-2 { width:100px;height:100px;top:20px;right:20px; }
+
+    .hero-gradient { position:absolute;inset:0;background:linear-gradient(to bottom, transparent 20%, rgba(0,0,0,.75) 100%); }
+
+    .hot-badge {
+        position:absolute;top:18px;left:18px;background:#FFD600;color:#1A1A00;
+        font-size:.8rem;font-weight:900;letter-spacing:.8px;padding:6px 14px;border-radius:30px;
+        box-shadow:0 6px 20px rgba(255,214,0,.5);z-index: 6;
+    }
+    .booking-count-chip {
+        position:absolute;top:18px;right:18px;background:rgba(0,0,0,.4);color:#fff;
+        font-size:.78rem;font-weight:700;padding:6px 12px;border-radius:20px;
+        border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(4px);z-index: 6;
+    }
+
+    /* Hero Content - ĐÃ CẬP NHẬT ĐỂ SỬA LỖI */
+    .hero-content { position:relative; padding:24px; z-index: 5; width: 100%; }
+    .hero-name { color:#fff;font-weight:900;font-size:1.8rem;letter-spacing:-.3px;line-height:1.15;text-shadow:0 2px 10px rgba(0,0,0,.5);margin-bottom:8px; }
+    .hero-meta { display:flex;align-items:center;color:rgba(255,255,255,.85);font-size:0.85rem;overflow:hidden; margin-bottom: 12px; }
+    .hero-address { display:flex;align-items:center;overflow:hidden; }
+    .hours-chip { background:rgba(255,255,255,.15);color:#fff;font-size:.72rem;font-weight:600;padding:3px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.25); }
+    .hero-desc { color:rgba(255,255,255,.75);font-size:0.85rem;font-style:italic;margin:0; }
+
+    .btn-hot {
+        background:linear-gradient(135deg,#FFD600,#FFEE58);color:#0F4D25;font-weight:900;font-size:.85rem;letter-spacing:.5px;
+        padding:12px 24px;border-radius:14px;border:none;box-shadow:0 6px 18px rgba(255,214,0,.5);
+        white-space:nowrap;text-decoration:none;transition:transform .15s,box-shadow .15s;
+        display: inline-block;
+    }
+    .btn-hot:hover { transform:translateY(-2px);box-shadow:0 10px 24px rgba(255,214,0,.55);color:#0F4D25; }
+
+    /* Hot cards #2+ */
+    .hot-card { background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.07);position:relative;transition:transform .2s,box-shadow .2s; height: 100%; display: flex; flex-direction: column; }
+    .hot-card:hover { transform:translateY(-3px);box-shadow:0 10px 28px rgba(0,0,0,.1); }
+    .hot-card-img-wrap { height:120px;position:relative;overflow:hidden; }
+    .hot-card-bg-pattern {
+        position:absolute;inset:0;background:linear-gradient(135deg,#0D3B20,#1A7A3C);
+        background-image:linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+        background-size:30px 30px;
+    }
+    .hot-card-content { position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:flex-end;padding:12px; }
+    .booking-chip { background:rgba(0,0,0,.4);color:#fff;font-size:.7rem;font-weight:700;padding:4px 10px;border-radius:16px;border:1px solid rgba(255,255,255,.2); }
+    .rank-badge { position:absolute;top:12px;left:12px;z-index:10;background:#FFD600;color:#0F4D25;font-weight:900;font-size:.75rem;padding:3px 10px;border-radius:20px; }
+    .hot-card-body { padding:14px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+    .hot-card-name { font-weight:800;font-size:.95rem;color:#0D2E18;margin-bottom:6px; }
+    .hot-card-addr { display:flex;align-items:flex-start;gap:6px;font-size:.8rem;color:#666;margin-bottom:12px; }
+    .hot-card-addr i { flex-shrink:0;margin-top:2px; }
+    .hours-chip-sm { background:#E6F5EC;color:#1A7A3C;font-size:.7rem;font-weight:600;padding:3px 8px;border-radius:8px; }
+    .btn-sz { background-color: #1A7A3C; color: #fff; text-decoration: none; font-weight: 700; border-radius: 8px; padding: 6px 12px; font-size: 0.8rem; }
+    .btn-sz:hover { background-color: #0F4D25; color: #fff; }
+</style>
+<body>
+<div class="user-layout">
+
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <div class="main-content">
+
+        <header th:replace="~{fragments/layout :: topbar(title='Nổi Bật')}"></header>
+
+        <main class="admin-container" style="padding: 24px; flex: 1;">
+            <div class="page-header" style="border-radius: 16px; margin-bottom: 24px;">
+                <div class="page-header-content">
+                    <div class="page-header-icon">
+                        <i class="bi bi-fire"></i>
+                    </div>
+                    <div>
+                        <h1 class="page-header-title">Nổi Bật</h1>
+                        <p class="page-header-subtitle">Những sân được đặt nhiều nhất</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="container py-2">
+
+                <div th:if="${hotCourts == null or hotCourts.isEmpty()}" class="empty-state">
+                    <i class="bi bi-dribbble"></i>
+                    <p>Chưa có dữ liệu cụm sân nổi bật nào trong tuần này.</p>
+                </div>
+
+                <div th:unless="${hotCourts == null or hotCourts.isEmpty()}">
+
+                    <div class="section-label mb-3">
+                        <div class="label-bar" style="background:#FFD600"></div>
+                        <span>Sân số 1 tuần này</span>
+                        <i class="bi bi-fire ms-2" style="color:#FFD600"></i>
+                    </div>
+
+                    <div class="hero-card mb-5" th:with="top=${hotCourts.get(0)}">
+                        <div class="hero-card-bg">
+                            <div class="court-pattern"></div>
+                            <div class="glow-circle glow-1"></div>
+                            <div class="glow-circle glow-2"></div>
+                            <div class="hero-gradient"></div>
+                        </div>
+
+                        <div class="hot-badge">
+                            <i class="bi bi-fire me-1"></i> SÂN HOT #1
+                        </div>
+
+                        <div class="booking-count-chip">
+                            <i class="bi bi-graph-up-arrow me-1" style="color:#4dff88"></i>
+                            <span th:text="${top.moTa}">12 lượt đặt</span>
+                        </div>
+
+                        <div class="hero-content">
+                            <h2 class="hero-name" th:text="${top.tenCumSan}">Cụm sân Số 1</h2>
+                            <div class="hero-meta">
+                                <span class="hero-address text-truncate">
+                                    <i class="bi bi-geo-alt me-1"></i>
+                                    <span th:text="${top.diaChi}">Địa chỉ</span>
+                                </span>
+                                <span th:text="${#temporals.format(top.gioMoCua, 'HH:mm')} ?: '06:00'"></span>
+                            </div>
+                            <div class="d-flex align-items-center justify-content-between mt-2">
+                                <p class="hero-desc text-truncate me-3" style="margin:0; color: rgba(255,255,255,0.85);" th:text="${top.moTa ?: ''}"></p>
+                                <a th:href="@{/booking(maCumSan=${top.maCumSan})}" class="btn btn-hot">ĐẶT SÂN NGAY</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div th:if="${hotCourts.size() > 1}">
+                        <div class="section-label mb-3">
+                            <div class="label-bar" style="background:#1A7A3C"></div>
+                            <span>Các sân nổi bật khác</span>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6" th:each="item, iter : ${hotCourts}" th:if="${iter.index > 0}">
+                                <div class="hot-card">
+                                    <div class="rank-badge" th:text="'#' + ${iter.index + 1}">#2</div>
+
+                                    <div class="hot-card-img-wrap">
+                                        <div class="hot-card-bg-pattern"></div>
+                                        <div class="hot-card-content">
+                                            <span class="booking-chip">
+                                                <i class="bi bi-graph-up-arrow me-1" style="color:#4dff88"></i>
+                                                <span th:text="${item.moTa}">0 lượt</span>
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="hot-card-body">
+                                        <div>
+                                            <h6 class="hot-card-name" th:text="${item.tenCumSan}">Cụm sân</h6>
+                                            <div class="hot-card-addr">
+                                                <i class="bi bi-geo-alt text-success"></i>
+                                                <span th:text="${item.diaChi}">Địa chỉ</span>
+                                            </div>
+                                        </div>
+                                        <div class="d-flex align-items-center justify-content-between mt-2">
+                                            <span class="hours-chip-sm"
+                                                  th:text="${item.gioMoCua?.length() >= 5 ? item.gioMoCua.substring(0,5) : '06:00'} + '–' + ${item.gioDongCua?.length() >= 5 ? item.gioDongCua.substring(0,5) : '22:00'}">
+                                                06:00–22:00
+                                            </span>
+                                            <a th:href="@{/booking(maCumSan=${item.maCumSan})}" class="btn btn-sz btn-sm">Đặt sân</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

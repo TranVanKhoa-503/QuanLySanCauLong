@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="admin/layout_admin :: head('Quản lý phiếu đặt sân')"></head>
+<style>
+    body { background-color: #f4f6f8; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+    .admin-layout { display: flex; min-height: 100vh; width: 100%; }
+    .main-content { flex: 1; display: flex; flex-direction: column; min-width: 0; background: #f4f6f8; }
+    .admin-container { flex: 1; padding: 24px; }
+    .panel-card { background: #fff; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.02); border: 1px solid #eef2f0; padding: 24px; margin-bottom: 24px; }
+
+    .custom-table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 16px; }
+    .custom-table th { background: #fafbfc; color: #72777A; font-weight: 700; font-size: 0.82rem; text-transform: uppercase; padding: 14px 18px; border-bottom: 2px solid #edf2f7; text-align: left; }
+    .custom-table td { padding: 16px 18px; border-bottom: 1px solid #edf2f7; font-size: 0.9rem; color: #1A1C1E; vertical-align: middle; }
+
+    .search-box-container { display: flex; gap: 10px; max-width: 450px; margin-top: 14px; }
+    .input-search-custom { flex: 1; padding: 10px 16px; border: 1.5px solid #cbd5e1; border-radius: 10px; outline: none; font-size: 0.9rem; }
+    .btn-search-custom { background: #0F4D25; color: #fff; border: none; padding: 0 20px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+
+    .status-badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .status-pending { background: #fff3cd; color: #856404; }
+    .status-paid { background: #d4edda; color: #155724; }
+    .status-cancelled { background: #f8d7da; color: #721c24; }
+
+    .admin-modal { display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,0.4); backdrop-filter: blur(4px); align-items: center; justify-content: center; }
+    .modal-box { background: #fff; border-radius: 16px; width: 100%; max-width: 480px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); overflow: hidden; animation: slideDown 0.25s ease-out; }
+    .modal-header { background: #0F4D25; color: #fff; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; }
+    .modal-footer { padding: 14px 20px; background: #f8f9fa; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 10px; }
+
+    @keyframes slideDown { from { transform: translateY(-30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+</style>
+<body>
+<div class="admin-layout">
+
+    <aside th:replace="admin/layout_admin :: sidebar"></aside>
+
+    <div class="main-content">
+        <header th:replace="admin/layout_admin :: topbar(title='Hệ thống quản lý phiếu đặt sân')"></header>
+
+        <main class="admin-container">
+
+            <div th:if="${successMsg}" style="background:#d4edda; color:#155724; padding:12px 20px; border-radius:10px; margin-bottom:16px; font-weight:600;" th:text="${successMsg}"></div>
+            <div th:if="${errorMsg}" style="background:#f8d7da; color:#721c24; padding:12px 20px; border-radius:10px; margin-bottom:16px; font-weight:600;" th:text="${errorMsg}"></div>
+
+            <div class="panel-card">
+                <div>
+                    <h2 style="font-weight: 800; font-size: 1.2rem; color: #0D2E18; margin: 0;">Danh sách lịch trình Đặt Sân</h2>
+                    <p style="color: #72777A; font-size: 0.8rem; margin: 2px 0 0 0;">Quản lý kiểm duyệt trạng thái, khung thời gian sử dụng thảm đấu của khách hàng.</p>
+
+                    <form th:action="@{/admin/bookings}" method="get" class="search-box-container">
+                        <input type="text" name="keyword" th:value="${keyword}" class="input-search-custom" placeholder="Tìm theo mã phiếu, tài khoản, mã sân..."/>
+                        <button type="submit" class="btn-search-custom">Tìm kiếm</button>
+                        <a th:if="${keyword != null}" th:href="@{/admin/bookings}" style="display:flex; align-items:center; color:#72777A; text-decoration:none; font-size:13px; margin-left:4px;">❌ Xóa bộ lọc</a>
+                    </form>
+                </div>
+
+                <div style="overflow-x: auto; width: 100%;">
+                    <table class="custom-table">
+                        <thead>
+                        <tr>
+                            <th>Mã phiếu</th>
+                            <th>Tài khoản</th>
+                            <th>Mã sân con</th>
+                            <th>Khung giờ sử dụng</th>
+                            <th>Thành tiền</th>
+                            <th>Trạng thái</th>
+                            <th style="width: 260px; text-align: center;">Hành động</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="item : ${danhSachPhieuDat}">
+                            <td th:text="${item.maPhieuDat}" style="font-weight: 700; color:#0F4D25;">PD-XXXX</td>
+                            <td th:text="${item.maNguoiDung}">user01</td>
+                            <td th:text="${item.maSan}">SAN-XXX</td>
+                            <td>
+                                <span th:text="${#temporals.format(item.batDau, 'dd/MM HH:mm')}"></span>
+                                ➔
+                                <span th:text="${#temporals.format(item.ketThuc, 'HH:mm')}"></span>
+                            </td>
+                            <td th:text="${#numbers.formatDecimal(item.tongTien, 0, 'COMMA', 0, 'POINT')} + ' đ'" style="font-weight:700;">0 đ</td>
+                            <td>
+                                <span th:if="${item.trangThai == 'CHO_XAC_NHAN'}" class="status-badge status-pending">Chờ duyệt</span>
+                                <span th:if="${item.trangThai == 'DA_THANH_TOAN'}" class="status-badge status-paid">Đã thanh toán</span>
+                                <span th:if="${item.trangThai == 'DA_HUY'}" class="status-badge status-cancelled">Đã hủy</span>
+                            </td>
+                            <td style="text-align: center;">
+                                <div style="display:flex; gap:8px; justify-content:center;">
+                                    <button class="btn" style="color:#1A7A3C; background:none; border:1px solid #1A7A3C; padding:4px 8px; border-radius:6px; font-weight:600; cursor:pointer; font-size:12px;"
+                                            th:attr="onclick=|viewInvoice('${item.maPhieuDat}')|">🧾 Hóa đơn</button>
+
+                                    <form th:action="@{/admin/bookings/update-status}" method="post" style="display:inline;">
+                                        <input type="hidden" name="maPhieuDat" th:value="${item.maPhieuDat}"/>
+                                        <select name="trangThai" onchange="this.form.submit()" style="padding:4px; font-size:12px; border-radius:6px; border:1px solid #cbd5e1;">
+                                            <option value="">-- Duyệt --</option>
+                                            <option value="CHO_XAC_NHAN">Chờ duyệt</option>
+                                            <option value="DA_THANH_TOAN">Đã duyệt</option>
+                                            <option value="DA_HUY">Hủy lịch</option>
+                                        </select>
+                                    </form>
+
+                                    <a th:href="@{/admin/bookings/delete/{id}(id=${item.maPhieuDat})}"
+                                       onclick="return confirm('Xóa phiếu lịch trình này?')"
+                                       style="color: #dc2626; text-decoration:none; font-size:12px; font-weight:700; padding-top:4px;">❌</a>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(danhSachPhieuDat)}">
+                            <td colspan="7" style="text-align:center; color:#aaa; padding:24px;">Không tìm thấy lịch trình đặt sân nào phù hợp.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div class="admin-modal" id="invoiceModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>Chứng từ hóa đơn liên kết</h3>
+            <button onclick="closeInvoiceModal()" style="color:#fff; background:none; border:none; font-size:22px; cursor:pointer;">×</button>
+        </div>
+        <div class="modal-body" style="padding: 20px; font-size:14px; line-height:1.6;" id="invoiceContent">
+        </div>
+        <div class="modal-footer">
+            <button type="button" style="border-radius:8px; padding:6px 14px; border:1px solid #cbd5e1; background:none; cursor:pointer;" onclick="closeInvoiceModal()">Đóng</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function closeInvoiceModal() { document.getElementById('invoiceModal').style.display = 'none'; }
+
+    // Hàm gọi AJAX bất đồng bộ lấy thông tin hóa đơn
+    function viewInvoice(maPhieuDat) {
+        const contentBox = document.getElementById('invoiceContent');
+        contentBox.innerHTML = '<p style="color:#72777A;">Hệ thống đang kiểm tra...</p>';
+        document.getElementById('invoiceModal').style.display = 'flex';
+
+        fetch('/admin/bookings/invoice-details/' + maPhieuDat)
+            .then(response => {
+                if (!response.ok) throw new Error();
+                return response.text().then(text => text ? JSON.parse(text) : null);
+            })
+            .then(data => {
+                if (!data) {
+                    contentBox.innerHTML = '<p style="color:#dc2626; font-weight:600; text-align:center; padding:10px 0;">⚠️ Khách hàng này chưa thực hiện bước thanh toán lập hóa đơn!</p>';
+                    return;
+                }
+
+                let billHtml = data.billThanhToan ? `<a href="${data.billThanhToan}" target="_blank" style="color:#1A7A3C; font-weight:700;">🖼️ Click xem hình chuyển khoản</a>` : '<span style="color:#ccc;">Không có ảnh đính kèm</span>';
+                let ngayFormatted = new Date(data.ngayLap).toLocaleString('vi-VN');
+
+                contentBox.innerHTML = `
+                    <div style="border-bottom:1px dashed #eee; padding-bottom:8px; margin-bottom:8px;"><strong>Mã chứng từ:</strong> <span style="color:#0F4D25; font-weight:700;">${data.maHoaDon}</span></div>
+                    <div style="border-bottom:1px dashed #eee; padding-bottom:8px; margin-bottom:8px;"><strong>Mã phiếu gốc:</strong> ${data.maPhieuDat}</div>
+                    <div style="border-bottom:1px dashed #eee; padding-bottom:8px; margin-bottom:8px;"><strong>Mã giảm giá:</strong> ${data.maKhuyenMai ? data.maKhuyenMai : 'Không sử dụng'}</div>
+                    <div style="border-bottom:1px dashed #eee; padding-bottom:8px; margin-bottom:8px;"><strong>Ngày ghi nhận:</strong> ${ngayFormatted}</div>
+                    <div style="border-bottom:1px dashed #eee; padding-bottom:8px; margin-bottom:8px;"><strong>Ủy nhiệm chi:</strong> ${billHtml}</div>
+                    <div style="font-size:16px; margin-top:12px;"><strong>Tổng doanh thu:</strong> <span style="color:#1A7A3C; font-weight:800;">${Number(data.tongTien).toLocaleString('vi-VN')} VNĐ</span></div>
+                `;
+            })
+            .catch(() => {
+                contentBox.innerHTML = '<p style="color:#dc2626; text-align:center;">Lỗi truy xuất luồng dữ liệu.</p>';
+            });
+    }
+</script>
+</body>
+</html>

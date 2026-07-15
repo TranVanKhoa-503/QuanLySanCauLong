@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title>Voucher của tôi - SmashZone</title>
+</head>
+<body>
+<main>
+<!-- Header -->
+<div class="page-header">
+    <div class="page-header-content">
+        <a th:href="@{/account}" class="btn-back"><i class="bi bi-arrow-left"></i></a>
+        <div>
+            <h1 class="page-header-title">Voucher của tôi</h1>
+            <p class="page-header-subtitle">Ưu đãi đặt sân dành cho bạn</p>
+        </div>
+        <span class="ms-auto header-badge"
+              th:text="${voucherList?.size() ?: 0} + ' voucher'">0 voucher</span>
+    </div>
+</div>
+
+<div class="container py-4" style="max-width:860px">
+
+    <!-- Empty state -->
+    <div th:if="${voucherList == null or voucherList.isEmpty()}" class="empty-state">
+        <i class="bi bi-ticket-perforated"></i>
+        <h5>Bạn chưa có voucher nào</h5>
+        <p class="text-muted">Đặt sân nhiều hơn để nhận thêm ưu đãi!</p>
+        <a th:href="@{/home}" class="btn btn-sz mt-3">Đặt sân ngay</a>
+    </div>
+
+    <div th:unless="${voucherList == null or voucherList.isEmpty()}">
+
+        <!-- Active vouchers -->
+        <div th:if="${!activeVouchers.isEmpty()}">
+            <div class="section-label mb-3">
+                <div class="label-bar" style="background:#1A7A3C"></div>
+                <span style="color:#1A7A3C">Đang áp dụng</span>
+            </div>
+            <div class="voucher-list mb-5">
+                <div th:each="v : ${activeVouchers}" class="voucher-card">
+                    <!-- Left discount badge -->
+                    <div class="voucher-left">
+                        <div class="voucher-pct" th:text="'-' + ${#numbers.formatDecimal(v.phanTramGiam * 100, 0, 0)} + '%'">-10%</div>
+                        <div class="voucher-pct-label">GIẢM</div>
+                    </div>
+
+                    <!-- Dash separator -->
+                    <div class="voucher-dash">
+                        <div class="dash-top"></div>
+                        <div class="dash-line"></div>
+                        <div class="dash-bottom"></div>
+                    </div>
+
+                    <!-- Content -->
+                    <div class="voucher-body">
+                        <div class="voucher-name" th:text="${v.tenKhuyenMai}">Voucher giảm giá</div>
+                        <div class="voucher-exp">
+                            <i class="bi bi-calendar3 me-1"></i>
+                            <span th:text="'HSD: ' + ${#temporals.format(v.ngayKetThuc,'dd/MM/yyyy')}">HSD: 31/12/2026</span>
+                        </div>
+                        <button class="voucher-code-btn"
+                                th:attr="data-code=${v.maKhuyenMai}"
+                                onclick="copyCode(this)">
+                            <i class="bi bi-copy me-1"></i>
+                            <span th:text="${v.maKhuyenMai}">CODE10</span>
+                        </button>
+                    </div>
+
+                    <!-- Copy indicator -->
+                    <div class="voucher-check">
+                        <i class="bi bi-chevron-right text-muted"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Expired vouchers -->
+        <div th:if="${!expiredVouchers.isEmpty()}">
+            <div class="section-label mb-3">
+                <div class="label-bar" style="background:#999"></div>
+                <span style="color:#999">Đã hết hạn</span>
+            </div>
+            <div class="voucher-list">
+                <div th:each="v : ${expiredVouchers}" class="voucher-card voucher-expired">
+                    <div class="voucher-left voucher-left-expired">
+                        <div class="voucher-pct" th:text="'-' + ${#numbers.formatDecimal(v.phanTramGiam * 100, 0, 0)} + '%'">-10%</div>
+                        <div class="voucher-pct-label">GIẢM</div>
+                    </div>
+                    <div class="voucher-dash">
+                        <div class="dash-top dash-top-exp"></div>
+                        <div class="dash-line dash-line-exp"></div>
+                        <div class="dash-bottom dash-bottom-exp"></div>
+                    </div>
+                    <div class="voucher-body">
+                        <div class="voucher-name text-muted" th:text="${v.tenKhuyenMai}">Voucher giảm giá</div>
+                        <div class="voucher-exp text-muted">
+                            <i class="bi bi-calendar3 me-1"></i>
+                            <span th:text="'HSD: ' + ${#temporals.format(v.ngayKetThuc,'dd/MM/yyyy')}">HSD: 01/01/2026</span>
+                        </div>
+                        <span class="expired-tag">Hết hạn</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div class="toast-wrap" id="toastWrap" style="display:none">
+    <div class="sz-toast"><i class="bi bi-check-circle-fill me-2"></i>Đã sao chép mã voucher!</div>
+</div>
+
+<style>
+.page-header { background:linear-gradient(135deg,#0F4D25 0%,#1A7A3C 100%);padding:1.5rem 0; }
+.page-header-content { max-width:860px;margin:0 auto;padding:0 1.5rem;display:flex;align-items:center;gap:1rem; }
+.page-header-title { color:#fff;font-weight:900;font-size:1.4rem;margin:0; }
+.page-header-subtitle { color:rgba(255,255,255,.75);margin:0;font-size:.85rem; }
+.btn-back { width:36px;height:36px;background:rgba(255,255,255,.15);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;flex-shrink:0;transition:background .15s; }
+.btn-back:hover { background:rgba(255,255,255,.25);color:#fff; }
+.header-badge { background:#FFD600;color:#0F4D25;font-weight:900;font-size:.78rem;padding:4px 12px;border-radius:10px;white-space:nowrap; }
+
+.section-label { display:flex;align-items:center;gap:10px;font-weight:800;font-size:.9rem; }
+.label-bar { width:4px;height:18px;border-radius:2px; }
+
+.empty-state { text-align:center;padding:60px 20px; }
+.empty-state i { font-size:52px;color:#ddd;display:block;margin-bottom:16px; }
+.empty-state h5 { font-weight:800;color:#333; }
+
+.voucher-list { display:flex;flex-direction:column;gap:12px; }
+
+.voucher-card {
+    background:#fff;border-radius:16px;
+    display:flex;align-items:stretch;
+    box-shadow:0 4px 14px rgba(0,0,0,.07);
+    overflow:hidden;
+    transition:transform .15s,box-shadow .15s;
+}
+.voucher-card:hover { transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.1); }
+.voucher-expired { box-shadow:none;background:#fafafa; }
+
+.voucher-left {
+    width:80px;min-width:80px;
+    background:linear-gradient(to bottom,#0F4D25,#1A7A3C);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:16px 8px;
+}
+.voucher-left-expired {
+    background:linear-gradient(to bottom,#bdbdbd,#9e9e9e);
+}
+.voucher-pct { color:#fff;font-weight:900;font-size:1.2rem;line-height:1; }
+.voucher-pct-label { color:rgba(255,255,255,.8);font-size:.68rem;font-weight:600;margin-top:2px; }
+
+.voucher-dash {
+    display:flex;flex-direction:column;align-items:center;
+    background:#fff;width:2px;position:relative;flex-shrink:0;
+}
+.voucher-expired .voucher-dash { background:#fafafa; }
+.dash-top { width:16px;height:8px;background:#f4f6f4;border-radius:0 0 8px 8px; }
+.dash-bottom { width:16px;height:8px;background:#f4f6f4;border-radius:8px 8px 0 0; }
+.dash-line { flex:1;border-left:2px dashed #e0e0e0; }
+.dash-top-exp, .dash-bottom-exp { background:#fafafa; }
+.dash-line-exp { border-left-color:#eee; }
+
+.voucher-body { flex:1;padding:16px 14px; }
+.voucher-name { font-weight:800;font-size:.9rem;color:#0D2E18;margin-bottom:4px; }
+.voucher-exp { font-size:.78rem;color:#999;margin-bottom:8px; display:flex;align-items:center; }
+.voucher-code-btn {
+    display:inline-flex;align-items:center;
+    background:#E6F5EC;border:1px solid #c8e6c9;
+    color:#1A7A3C;font-size:.78rem;font-weight:700;
+    padding:4px 12px;border-radius:8px;cursor:pointer;
+    transition:all .15s;
+}
+.voucher-code-btn:hover { background:#d4efdc; }
+.expired-tag {
+    display:inline-block;background:#eeeeee;color:#9e9e9e;
+    font-size:.78rem;font-weight:600;padding:4px 12px;border-radius:8px;
+}
+.voucher-check { display:flex;align-items:center;padding-right:14px; }
+
+.toast-wrap {
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+    z-index:9999;
+}
+.sz-toast {
+    background:#1A7A3C;color:#fff;
+    font-weight:700;font-size:.875rem;
+    padding:12px 24px;border-radius:30px;
+    box-shadow:0 6px 20px rgba(26,122,60,.4);
+    white-space:nowrap;
+    animation:slideUp .3s ease;
+}
+@keyframes slideUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+</style>
+
+<script>
+function copyCode(btn) {
+    const code = btn.dataset.code;
+    navigator.clipboard.writeText(code).then(() => {
+        const wrap = document.getElementById('toastWrap');
+        wrap.style.display = 'flex';
+        setTimeout(() => wrap.style.display = 'none', 2000);
+    });
+}
+</script>
+</main>
+</body>
+</html>

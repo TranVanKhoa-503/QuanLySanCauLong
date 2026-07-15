@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title>Hóa đơn đặt sân - SmashZone</title>
+</head>
+<body>
+<main>
+<!-- Header -->
+<div class="inv-header">
+    <div class="inv-header-content">
+        <a href="javascript:history.back()" class="btn-back" id="backBtn"><i class="bi bi-arrow-left"></i></a>
+        <div class="flex-grow-1">
+            <h1 class="inv-title">Hóa đơn đặt sân</h1>
+            <p class="inv-subtitle">Kiểm tra thông tin và xác nhận</p>
+        </div>
+        <span class="waiting-badge">CHỜ XÁC NHẬN</span>
+    </div>
+</div>
+
+<div class="container py-4" style="max-width:860px">
+    <div class="row g-4">
+
+        <!-- LEFT / TOP: Thông tin + Đặt sân + Voucher + QR -->
+        <div class="col-lg-7">
+
+            <!-- 1. Thông tin người đặt -->
+            <div class="inv-card mb-4">
+                <div class="inv-card-title">
+                    <i class="bi bi-person-circle text-success"></i> Thông tin người đặt
+                </div>
+                <div class="inv-info-row"><span class="inv-info-label">Họ tên</span><span class="fw-700" th:text="${user?.fullName ?: '---'}">Nguyễn Văn A</span></div>
+                <div class="inv-info-row"><span class="inv-info-label">Tài khoản</span><span th:text="${user?.username ?: '---'}">username</span></div>
+                <div class="inv-info-row"><span class="inv-info-label">Email</span><span th:text="${user?.email ?: '---'}">email@example.com</span></div>
+                <div class="inv-info-row"><span class="inv-info-label">SĐT</span><span th:text="${user?.phoneNumber ?: '---'}">0901234567</span></div>
+            </div>
+
+            <!-- 2. Thông tin đặt sân -->
+            <div class="inv-card mb-4">
+                <div class="inv-card-title">
+                    <i class="bi bi-dribbble text-success"></i> Thông tin đặt sân
+                </div>
+                <div class="inv-info-row"><span class="inv-info-label">Cụm sân</span><span class="fw-700" th:text="${booking?.tenCumSan ?: '---'}">Cụm sân ABC</span></div>
+                <div class="inv-info-row"><span class="inv-info-label">Sân</span><span th:text="${booking?.tenSan ?: '---'}">Sân A1</span></div>
+                <div class="inv-info-row"><span class="inv-info-label">Địa chỉ</span><span th:text="${booking?.diaChi ?: '---'}">123 Đường ABC</span></div>
+                <div class="inv-info-row">
+                    <span class="inv-info-label">Thời gian</span>
+                    <span class="text-success fw-700"
+                          th:text="${#temporals.format(booking?.batDau,'HH:mm')} + ' – ' + ${#temporals.format(booking?.ketThuc,'HH:mm')}">
+                        07:00 – 09:00
+                    </span>
+                </div>
+                <div class="inv-info-row">
+                    <span class="inv-info-label">Ngày chơi</span>
+                    <span th:text="${#temporals.format(booking?.batDau,'dd/MM/yyyy')}">01/06/2026</span>
+                </div>
+            </div>
+
+            <!-- 3. Voucher -->
+            <div class="inv-card mb-4">
+                <div class="inv-card-title">
+                    <i class="bi bi-ticket-perforated text-warning"></i> Khuyến mãi
+                </div>
+                <div th:if="${promoList == null or promoList.isEmpty()}" class="text-muted" style="font-size:.85rem">Bạn không có voucher nào</div>
+                <div th:unless="${promoList == null or promoList.isEmpty()}">
+                    <div class="promo-grid">
+                        <div th:each="promo : ${promoList}"
+                             class="promo-card"
+                             th:classappend="${promo.ngayKetThuc.isBefore(#temporals.createNow())} ? ' promo-expired' : ''"
+                             th:attr="data-ma=${promo.maKhuyenMai}, data-pct=${promo.phanTramGiam}"
+                             th:unless="${promo.ngayKetThuc.isBefore(#temporals.createNow())}"
+                             onclick="selectPromo(this)">
+                            <div class="promo-pct" th:text="'-' + ${#numbers.formatDecimal(promo.phanTramGiam * 100, 0, 0)} + '%'">-10%</div>
+                            <div class="promo-name text-truncate" th:text="${promo.tenKhuyenMai}">Voucher 10%</div>
+                            <div class="promo-exp" th:text="'HSD: ' + ${#temporals.format(promo.ngayKetThuc,'dd/MM/yyyy')}">HSD: 31/12/2026</div>
+                            <div class="promo-code">
+                                <i class="bi bi-tag"></i>
+                                <span th:text="${promo.maKhuyenMai}">CODE10</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- RIGHT / BOTTOM: Ngân hàng, QR, Upload, Tổng kết -->
+        <div class="col-lg-5">
+
+            <!-- 4. Tài khoản ngân hàng -->
+            <div class="inv-card mb-4">
+                <div class="inv-card-title">
+                    <i class="bi bi-bank text-success"></i> Thông tin thanh toán
+                </div>
+                <div th:each="bank : ${bankList}" class="bank-row">
+                    <div class="bank-logo" th:text="${bank.tenNganHang}">MBBANK</div>
+                    <div>
+                        <div class="fw-700" th:text="${bank.soTaiKhoan}">0383222791</div>
+                        <div class="text-muted" style="font-size:.8rem" th:text="${bank.chuTaiKhoan}">LE NGUYEN VIET HUNG</div>
+                    </div>
+                    <button class="btn btn-sm btn-sz-outline ms-auto" onclick="copyText(this.dataset.acct)"
+                            th:attr="data-acct=${bank.soTaiKhoan}">
+                        <i class="bi bi-copy"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 5. QR Code -->
+            <div class="inv-card mb-4 text-center">
+                <div class="inv-card-title">
+                    <i class="bi bi-qr-code text-success"></i> Mã QR thanh toán
+                </div>
+                <img th:src="${qrImageUrl}" src="/images/qr-placeholder.png"
+                     class="qr-img" alt="QR Code"
+                     onerror="this.src='/images/qr-placeholder.png'">
+                <p class="text-muted mt-2" style="font-size:.78rem">Quét mã để chuyển khoản nhanh</p>
+            </div>
+
+            <!-- 6. Upload bill -->
+            <div class="inv-card mb-4">
+                <div class="inv-card-title">
+                    <i class="bi bi-upload text-success"></i> Tải lên bill thanh toán
+                </div>
+                <div class="upload-area" id="uploadArea" onclick="document.getElementById('billInput').click()">
+                    <div id="uploadPlaceholder">
+                        <i class="bi bi-cloud-upload" style="font-size:2rem;color:#ccc"></i>
+                        <p class="mt-2 text-muted" style="font-size:.85rem">Nhấn để chọn ảnh bill</p>
+                        <p class="text-muted" style="font-size:.75rem">JPG, PNG tối đa 5MB</p>
+                    </div>
+                    <div id="uploadPreview" style="display:none">
+                        <img id="previewImg" class="preview-img" alt="Preview">
+                        <div class="preview-check"><i class="bi bi-check-circle-fill text-success"></i> Đã tải lên</div>
+                    </div>
+                </div>
+                <input type="file" id="billInput" accept="image/*" style="display:none" onchange="handleFileSelect(this)">
+                <div id="uploadProgress" class="upload-progress" style="display:none">
+                    <div class="progress">
+                        <div class="progress-bar bg-success progress-bar-animated" style="width:100%"></div>
+                    </div>
+                    <p class="text-muted mt-2" style="font-size:.8rem">Đang tải lên...</p>
+                </div>
+            </div>
+
+            <!-- 7. Tổng kết -->
+            <div class="inv-card mb-4">
+                <div class="inv-card-title">
+                    <i class="bi bi-receipt-cutoff text-success"></i> Tổng kết thanh toán
+                </div>
+                <div class="inv-info-row">
+                    <span class="inv-info-label">Tiền sân</span>
+                    <span th:text="${#numbers.formatDecimal(booking?.tongTien ?: 0, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
+                </div>
+                <div class="inv-info-row" id="discountRow" style="display:none">
+                    <span class="inv-info-label text-success"><i class="bi bi-tag me-1"></i>Khuyến mãi</span>
+                    <span class="text-success fw-700" id="discountAmt">- 0 đ</span>
+                </div>
+                <hr>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="fw-800 fs-6">Tổng thanh toán</span>
+                    <span class="total-price" id="totalDisplay"
+                          th:text="${#numbers.formatDecimal(booking?.tongTien ?: 0, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Bar -->
+<div class="inv-bottom-bar">
+    <div>
+        <div class="text-muted" style="font-size:.75rem">Cần thanh toán</div>
+        <div class="summary-price" id="bottomTotal"
+             th:text="${#numbers.formatDecimal(booking?.tongTien ?: 0, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</div>
+    </div>
+    <button class="btn btn-sz btn-lg" id="confirmBtn" onclick="submitInvoice()" disabled>
+        <i class="bi bi-upload me-2"></i>TẢI BILL TRƯỚC
+    </button>
+</div>
+
+<style>
+body { padding-bottom: 90px; }
+.inv-header {
+    background: linear-gradient(135deg, #0F4D25 0%, #1A7A3C 100%);
+    padding: 1rem 0;
+}
+.inv-header-content {
+    max-width: 860px; margin: 0 auto;
+    padding: 0 1.5rem;
+    display: flex; align-items: center; gap: 12px;
+}
+.inv-title { color: #fff; font-weight: 900; font-size: 1.2rem; margin: 0; }
+.inv-subtitle { color: rgba(255,255,255,0.75); margin: 0; font-size: .8rem; }
+.btn-back {
+    width: 36px; height: 36px;
+    background: rgba(255,255,255,0.15); border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; text-decoration: none; flex-shrink: 0;
+    transition: background 0.15s;
+}
+.btn-back:hover { background: rgba(255,255,255,0.25); color: #fff; }
+.waiting-badge {
+    background: #FFD600; color: #0F4D25;
+    font-size: .7rem; font-weight: 900;
+    padding: 4px 10px; border-radius: 8px;
+    letter-spacing: 0.5px; white-space: nowrap; flex-shrink: 0;
+}
+.inv-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+}
+.inv-card-title {
+    font-weight: 800; font-size: 0.9rem;
+    color: #0D2E18; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+}
+.inv-info-row {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding: 7px 0; border-bottom: 1px solid #f5f5f5;
+    font-size: .875rem;
+}
+.inv-info-row:last-child { border-bottom: none; }
+.inv-info-label { color: #999; min-width: 100px; }
+.bank-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid #f5f5f5;
+}
+.bank-row:last-child { border-bottom: none; }
+.bank-logo {
+    background: linear-gradient(135deg, #0F4D25, #1A7A3C);
+    color: #fff; font-size: .7rem; font-weight: 800;
+    padding: 4px 8px; border-radius: 6px; white-space: nowrap;
+}
+.qr-img { max-width: 200px; border-radius: 12px; border: 2px solid #e6f5ec; }
+.promo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.promo-card {
+    border: 2px solid #e0e0e0; border-radius: 12px;
+    padding: 12px; cursor: pointer; transition: all .15s;
+    background: #fff;
+}
+.promo-card:hover { border-color: #1A7A3C; }
+.promo-card.selected { border-color: #1A7A3C; background: #E6F5EC; }
+.promo-pct { font-size: 1.3rem; font-weight: 900; color: #1A7A3C; }
+.promo-name { font-size: .8rem; font-weight: 700; color: #333; margin: 2px 0; }
+.promo-exp { font-size: .7rem; color: #999; }
+.promo-code { display: flex; align-items: center; gap: 4px; font-size: .72rem; color: #1A7A3C; font-weight: 700; margin-top: 6px; }
+.upload-area {
+    border: 2px dashed #ddd; border-radius: 12px;
+    padding: 24px; text-align: center; cursor: pointer;
+    transition: border-color .15s;
+}
+.upload-area:hover { border-color: #1A7A3C; }
+.preview-img { max-width: 100%; border-radius: 10px; max-height: 200px; object-fit: cover; }
+.preview-check { margin-top: 8px; font-size: .85rem; font-weight: 600; }
+.upload-progress { text-align: center; margin-top: 10px; }
+.total-price { font-size: 1.4rem; font-weight: 900; color: #1A7A3C; }
+.inv-bottom-bar {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: #fff; box-shadow: 0 -4px 20px rgba(0,0,0,0.1);
+    padding: 12px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    z-index: 100;
+}
+.summary-price { font-size: 1.2rem; font-weight: 900; color: #1A7A3C; }
+</style>
+
+<script th:inline="javascript">
+const BASE_TONG_TIEN = /*[[${booking?.tongTien ?: 0}]]*/ 0;
+const MA_PHIEU_DAT   = /*[[${maPhieuDat}]]*/ '';
+
+let selectedMaKhuyenMai = null;
+let selectedPhanTram = 0;
+let billUploadedUrl = null;
+
+function selectPromo(card) {
+    const ma = card.dataset.ma;
+    const pct = parseFloat(card.dataset.pct);
+
+    if (card.classList.contains('selected')) {
+        card.classList.remove('selected');
+        selectedMaKhuyenMai = null; selectedPhanTram = 0;
+    } else {
+        document.querySelectorAll('.promo-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        selectedMaKhuyenMai = ma; selectedPhanTram = pct;
+    }
+    updateTotals();
+}
+
+function updateTotals() {
+    const giam = BASE_TONG_TIEN * selectedPhanTram;
+    const total = BASE_TONG_TIEN - giam;
+
+    const discRow = document.getElementById('discountRow');
+    if (selectedPhanTram > 0) {
+        discRow.style.display = 'flex';
+        document.getElementById('discountAmt').textContent = '- ' + fmtCur(giam);
+    } else {
+        discRow.style.display = 'none';
+    }
+    document.getElementById('totalDisplay').textContent = fmtCur(total);
+    document.getElementById('bottomTotal').textContent = fmtCur(total);
+}
+
+function copyText(text) {
+    navigator.clipboard.writeText(text).then(() => {
+        showToast('Đã sao chép số tài khoản!');
+    });
+}
+
+function handleFileSelect(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        document.getElementById('uploadPlaceholder').style.display = 'none';
+        document.getElementById('previewImg').src = e.target.result;
+        document.getElementById('uploadPreview').style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+
+    // Upload to server
+    document.getElementById('uploadProgress').style.display = 'block';
+    const formData = new FormData();
+    formData.append('file', file);
+    fetch('/api/upload/bill', { method: 'POST', body: formData })
+        .then(r => r.json())
+        .then(data => {
+            billUploadedUrl = data.url;
+            document.getElementById('uploadProgress').style.display = 'none';
+            updateConfirmBtn();
+        })
+        .catch(() => {
+            document.getElementById('uploadProgress').style.display = 'none';
+            showToast('Tải lên thất bại!', 'danger');
+        });
+}
+
+function updateConfirmBtn() {
+    const btn = document.getElementById('confirmBtn');
+    if (billUploadedUrl) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-check-circle me-2"></i>XÁC NHẬN ĐẶT SÂN';
+        btn.className = 'btn btn-sz btn-lg';
+    } else {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="bi bi-upload me-2"></i>TẢI BILL TRƯỚC';
+    }
+}
+
+async function submitInvoice() {
+    if (!billUploadedUrl) { showToast('Vui lòng tải lên bill thanh toán!', 'warning'); return; }
+    document.getElementById('confirmBtn').disabled = true;
+    document.getElementById('confirmBtn').innerHTML = '<div class="spinner-border spinner-border-sm me-2"></div>Đang xử lý...';
+
+    const giam = BASE_TONG_TIEN * selectedPhanTram;
+    const total = BASE_TONG_TIEN - giam;
+
+    const body = {
+        maPhieuDat: MA_PHIEU_DAT,
+        maKhuyenMai: selectedMaKhuyenMai,
+        tongTien: total,
+        billThanhToan: billUploadedUrl
+    };
+    try {
+        const res = await fetch('/api/hoa-don', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+        if (res.ok) {
+            window.location.href = '/home?booked=success';
+        } else {
+            showToast('Tạo hóa đơn thất bại!', 'danger');
+            updateConfirmBtn();
+        }
+    } catch(e) {
+        showToast('Lỗi kết nối!', 'danger');
+        updateConfirmBtn();
+    }
+}
+
+function fmtCur(v) { return Math.round(v).toLocaleString('vi-VN') + ' đ'; }
+
+function showToast(msg, type='success') {
+    const t = document.createElement('div');
+    t.className = `alert alert-${type === 'success' ? 'success' : type === 'warning' ? 'warning' : 'danger'} position-fixed`;
+    t.style.cssText = 'bottom:90px;left:50%;transform:translateX(-50%);z-index:9999;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.2)';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2500);
+}
+</script>
+</main>
+</body>
+</html>

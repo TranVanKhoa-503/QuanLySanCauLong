@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/layout :: head('Chi tiết phiếu đặt sân - SmashZone')}"/>
+<style>
+    body { background-color: #f8f9fa; margin: 0; padding: 0; }
+
+    .main-content {
+        margin-left: 260px;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .detail-page {
+        flex: 1;
+        background: #f8f9fa;
+        padding: 24px;
+    }
+
+    .detail-header {
+        background: linear-gradient(135deg, #0F4D25 0%, #1A7A3C 100%);
+        padding: 1.5rem 0;
+        box-shadow: 0 4px 12px rgba(15, 77, 37, 0.15);
+        width: 100%;
+        border-radius: 16px;
+        margin-bottom: 24px;
+    }
+
+    .detail-header-content {
+        width: 100%;
+        padding: 0 24px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .detail-title { color: #fff; font-weight: 800; font-size: 1.5rem; margin: 0; }
+    .detail-subtitle { color: rgba(255,255,255,0.8); margin: 3px 0 0 0; font-size: .9rem; }
+
+    .btn-back {
+        width: 40px; height: 40px;
+        background: rgba(255,255,255,0.2); border-radius: 12px;
+        display: flex; align-items: center; justify-content: center;
+        color: #fff; text-decoration: none; flex-shrink: 0;
+        transition: all 0.2s;
+    }
+    .btn-back:hover { background: rgba(255,255,255,0.3); color: #fff; transform: translateX(-2px); }
+
+    .status-badge {
+        font-size: .75rem; font-weight: 800;
+        padding: 6px 14px; border-radius: 20px;
+        letter-spacing: 0.5px; white-space: nowrap; flex-shrink: 0;
+    }
+    .status-success {
+        background: #E6F5EC; color: #1A7A3C;
+        box-shadow: 0 2px 6px rgba(26, 122, 60, 0.15);
+    }
+
+    .ticket-card {
+        background: #fff;
+        border-radius: 24px;
+        padding: 30px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        border: 1px solid rgba(0,0,0,0.02);
+        position: relative;
+        overflow: hidden;
+    }
+
+    /* Hiệu ứng đường răng cưa cắt vé kiểu cổ điển */
+    .ticket-card::before {
+        content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+        background: linear-gradient(90deg, #1A7A3C 70%, transparent 70%);
+        background-size: 12px 4px;
+    }
+
+    .ticket-section-title {
+        font-weight: 800; font-size: 1.05rem;
+        color: #0D2E18; margin-bottom: 20px;
+        display: flex; align-items: center; gap: 10px;
+        border-bottom: 2px solid #eef2f0;
+        padding-bottom: 8px;
+    }
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+    }
+
+    .info-item {
+        display: flex; flex-direction: column; gap: 4px;
+    }
+    .info-label {
+        font-size: 0.8rem; color: #72777A; font-weight: 500;
+    }
+    .info-value {
+        font-size: 0.95rem; font-weight: 700; color: #1A1C1E;
+    }
+    .info-value.highlight {
+        color: #1A7A3C; font-weight: 800;
+    }
+
+    .btn-home {
+        background: linear-gradient(135deg, #1A7A3C 0%, #0F4D25 100%);
+        color: white; font-weight: 700; font-size: 1rem;
+        padding: 12px 24px; border-radius: 12px; border: none;
+        display: inline-flex; align-items: center; gap: 8px;
+        text-decoration: none; transition: all 0.2s;
+        box-shadow: 0 4px 12px rgba(15,77,37,0.2);
+    }
+    .btn-home:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(15,77,37,0.3); color: #fff; }
+
+    .success-alert {
+        background-color: #E6F5EC;
+        border: 1px solid #cbd5e1;
+        border-radius: 14px;
+        padding: 16px;
+        display: flex; align-items: center; gap: 12px;
+        color: #1A7A3C; font-weight: 600; font-size: 0.9rem;
+    }
+</style>
+<body>
+<div class="app-container" style="display: flex; min-height: 100vh;">
+
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <div class="main-content">
+        <header th:replace="~{fragments/layout :: topbar(title='Chi tiết phiếu đặt sân')}"></header>
+
+        <main class="invoice-page">
+
+            <div class="detail-header">
+                <div class="detail-header-content">
+                    <a th:href="@{/web/home}" class="btn-back"><i class="bi bi-arrow-left fs-5"></i></a>
+                    <div class="flex-grow-1">
+                        <h1 class="detail-title">Đặt Sân Thành Công!</h1>
+                        <p class="detail-subtitle">Mã phiếu đặt: <span class="fw-800" th:text="${booking?.maPhieuDat}">PDat-XXXX</span></p>
+                    </div>
+                    <span class="status-badge status-success">
+                        <i class="bi bi-shield-check-fill me-1"></i>ĐÃ THANH TOÁN
+                    </span>
+                </div>
+            </div>
+
+            <div class="container-fluid p-0" style="max-width: 860px;">
+
+                <div class="success-alert mb-4">
+                    <i class="bi bi-check-circle-fill fs-4"></i>
+                    <div>
+                        Hệ thống SmashZone đã ghi nhận thanh toán hợp lệ. Vé chơi của bạn đã được kích hoạt trên hệ thống, vui lòng đến sân đúng giờ thi đấu!
+                    </div>
+                </div>
+
+                <div class="ticket-card mb-4">
+
+                    <div class="mb-4">
+                        <div class="ticket-section-title">
+                            <i class="bi bi-calendar2-event text-success fs-5"></i> Thông tin lịch chơi
+                        </div>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <span class="info-label">Mã phiếu đặt</span>
+                                <span class="info-value text-muted" th:text="${booking?.maPhieuDat}">---</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Trạng thái phiếu</span>
+                                <span class="info-value text-success">Đã xác nhận thanh toán</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Thời gian thi đấu</span>
+                                <span class="info-value highlight"
+                                      th:text="${booking != null and booking.batDau != null ? #temporals.format(booking.batDau,'HH:mm') + ' – ' + #temporals.format(booking.ketThuc,'HH:mm') : '---'}">07:00 – 09:00</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Ngày áp dụng</span>
+                                <span class="info-value"
+                                      th:text="${booking != null and booking.batDau != null ? #temporals.format(booking.batDau,'dd/MM/yyyy') : '---'}">01/06/2026</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="ticket-section-title">
+                            <i class="bi bi-geo-alt text-success fs-5"></i> Chi tiết sân đấu & Khách hàng
+                        </div>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <span class="info-label">Mã sân bãi</span>
+                                <span class="info-value" th:text="${booking?.maSan ?: '---'}">Sân A1</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Tài khoản đặt</span>
+                                <span class="info-value" th:text="${booking?.maNguoiDung ?: username}">username</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Thời điểm lập phiếu</span>
+                                <span class="info-value text-muted"
+                                      th:text="${booking?.ngayLap != null ? #temporals.format(booking.ngayLap,'dd/MM/yyyy HH:mm') : '---'}">---</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Tổng chi phí thanh toán</span>
+                                <span class="info-value highlight fs-5"
+                                      th:text="${booking?.tongTien != null ? #numbers.formatDecimal(booking.tongTien, 0, 'COMMA', 0, 'POINT') + ' đ' : '0 đ'}">0 đ</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-center mt-5">
+                        <a th:href="@{/web/home}" class="btn-home">
+                            <i class="bi bi-house-door"></i> Quay về trang chủ SmashZone
+                        </a>
+                    </div>
+
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

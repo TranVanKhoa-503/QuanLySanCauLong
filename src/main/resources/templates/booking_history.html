@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title>Sân đã đặt - SmashZone</title>
+</head>
+<body>
+<main>
+<!-- Header -->
+<div class="page-header">
+    <div class="page-header-content">
+        <a th:href="@{/account}" class="btn-back"><i class="bi bi-arrow-left"></i></a>
+        <div>
+            <h1 class="page-header-title">Sân đã đặt</h1>
+            <p class="page-header-subtitle">Lịch sử đặt sân của bạn</p>
+        </div>
+        <span class="ms-auto header-badge" th:text="${phieuList?.size() ?: 0} + ' phiếu'">0 phiếu</span>
+    </div>
+</div>
+
+<!-- Tab Bar -->
+<div class="tab-bar-wrap">
+    <div class="tab-bar container">
+        <button class="tab-btn active" onclick="filterTab(this,'all')">Tất cả</button>
+        <button class="tab-btn" onclick="filterTab(this,'CHO_XAC_NHAN')">Chờ xác nhận</button>
+        <button class="tab-btn" onclick="filterTab(this,'DA_XAC_NHAN')">Đã xác nhận</button>
+    </div>
+</div>
+
+<div class="container py-4">
+    <!-- Empty State -->
+    <div class="empty-state" id="emptyState" style="display:none">
+        <i class="bi bi-calendar2-x"></i>
+        <p>Không có phiếu đặt nào</p>
+    </div>
+
+    <!-- Booking Cards -->
+    <div class="row g-3" id="cardContainer">
+        <div class="col-12 col-md-6 col-xl-4 booking-card-wrap"
+             th:each="phieu : ${phieuList}"
+             th:attr="data-status=${phieu.trangThai}">
+            <div class="booking-card">
+                <!-- Card Header -->
+                <div class="booking-card-header"
+                     th:classappend="${phieu.trangThai == 'DA_XAC_NHAN'} ? 'status-confirmed' : (${phieu.trangThai == 'CHO_XAC_NHAN'} ? 'status-pending' : 'status-cancelled')">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="booking-icon-wrap"
+                             th:classappend="${phieu.trangThai == 'DA_XAC_NHAN'} ? 'icon-confirmed' : (${phieu.trangThai == 'CHO_XAC_NHAN'} ? 'icon-pending' : 'icon-cancelled')">
+                            <i th:class="${phieu.trangThai == 'DA_XAC_NHAN'} ? 'bi bi-check-circle-fill' : (${phieu.trangThai == 'CHO_XAC_NHAN'} ? 'bi bi-clock-fill' : 'bi bi-x-circle-fill')"></i>
+                        </div>
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="fw-800 text-truncate" th:text="${phieu.tenCumSan ?: 'Cụm sân'}">Cụm sân ABC</div>
+                            <div class="text-muted" style="font-size:0.75rem" th:text="'#' + ${#strings.abbreviate(phieu.maPhieuDat, 10)}">  #PD_abc12…</div>
+                        </div>
+                        <span class="status-pill"
+                              th:classappend="${phieu.trangThai == 'DA_XAC_NHAN'} ? 'pill-confirmed' : (${phieu.trangThai == 'CHO_XAC_NHAN'} ? 'pill-pending' : 'pill-cancelled')"
+                              th:text="${phieu.trangThai == 'DA_XAC_NHAN'} ? 'Đã xác nhận' : (${phieu.trangThai == 'CHO_XAC_NHAN'} ? 'Chờ xác nhận' : 'Đã huỷ')">
+                            Trạng thái
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Card Body -->
+                <div class="booking-card-body">
+                    <div class="info-row">
+                        <i class="bi bi-dribbble text-success"></i>
+                        <span th:text="${phieu.tenSan ?: phieu.maSan}">Sân A1</span>
+                    </div>
+                    <div class="info-row">
+                        <i class="bi bi-geo-alt"></i>
+                        <span th:text="${phieu.diaChi ?: '---'}">123 Đường ABC</span>
+                    </div>
+                    <div class="info-row">
+                        <i class="bi bi-clock"></i>
+                        <span th:text="${#temporals.format(phieu.batDau,'HH:mm')} + ' – ' + ${#temporals.format(phieu.ketThuc,'HH:mm')} + '  •  ' + ${#temporals.format(phieu.batDau,'dd/MM/yyyy')}">
+                            07:00 – 09:00  •  01/06/2026
+                        </span>
+                    </div>
+                </div>
+
+                <hr class="booking-divider">
+
+                <!-- Card Footer -->
+                <div class="booking-card-footer">
+                    <div>
+                        <div class="text-muted" style="font-size:0.75rem">Tổng tiền</div>
+                        <div class="price-text" th:text="${#numbers.formatDecimal(phieu.tongTien,0,'COMMA',0,'POINT')} + ' đ'">150.000 đ</div>
+                    </div>
+                    <button class="btn btn-sz btn-sm"
+                            th:attr="data-ma=${phieu.maPhieuDat}"
+                            onclick="viewInvoice(this.dataset.ma)">
+                        <i class="bi bi-receipt me-1"></i>Xem hóa đơn
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Demo card when no data from Thymeleaf -->
+        <div th:if="${phieuList == null or phieuList.isEmpty()}" class="col-12">
+            <div class="empty-state">
+                <i class="bi bi-calendar2-x"></i>
+                <p>Bạn chưa có lịch sử đặt sân nào</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Invoice Modal -->
+<div class="modal fade" id="invoiceModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content sz-modal">
+            <div class="modal-header border-0">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="modal-icon-wrap">
+                        <i class="bi bi-receipt-cutoff"></i>
+                    </div>
+                    <h5 class="modal-title fw-900">Chi tiết hóa đơn</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="invoiceModalBody">
+                <div class="text-center py-4">
+                    <div class="spinner-border text-success" role="status"></div>
+                    <p class="mt-2 text-muted">Đang tải hóa đơn...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.page-header {
+    background: linear-gradient(135deg, #0F4D25 0%, #1A7A3C 100%);
+    padding: 1.5rem 0;
+}
+.page-header-content {
+    max-width: 1200px; margin: 0 auto;
+    padding: 0 1.5rem;
+    display: flex; align-items: center; gap: 1rem;
+}
+.page-header-title { color: #fff; font-weight: 900; font-size: 1.4rem; margin: 0; }
+.page-header-subtitle { color: rgba(255,255,255,0.75); margin: 0; font-size: 0.85rem; }
+.btn-back {
+    width: 36px; height: 36px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; text-decoration: none; flex-shrink: 0;
+    transition: background 0.15s;
+}
+.btn-back:hover { background: rgba(255,255,255,0.25); color: #fff; }
+.header-badge {
+    background: #FFD600;
+    color: #0F4D25;
+    font-weight: 900;
+    font-size: 0.78rem;
+    padding: 4px 12px;
+    border-radius: 10px;
+    white-space: nowrap;
+}
+.tab-bar-wrap { background: #fff; border-bottom: 1px solid #eee; }
+.tab-bar {
+    display: flex; gap: 0;
+    padding: 0;
+}
+.tab-btn {
+    background: none; border: none;
+    padding: 12px 20px;
+    font-size: 0.85rem; font-weight: 600; color: #999;
+    border-bottom: 2.5px solid transparent;
+    cursor: pointer; transition: all 0.15s;
+}
+.tab-btn.active { color: #1A7A3C; border-bottom-color: #1A7A3C; }
+.tab-btn:hover:not(.active) { color: #555; }
+
+.booking-card {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.07);
+    overflow: hidden;
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+.booking-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+.booking-card-header { padding: 14px; }
+.status-confirmed { background: rgba(26,122,60,0.08); }
+.status-pending { background: rgba(255,143,0,0.08); }
+.status-cancelled { background: rgba(211,47,47,0.08); }
+.booking-icon-wrap {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; flex-shrink: 0;
+}
+.icon-confirmed { background: rgba(26,122,60,0.15); color: #1A7A3C; }
+.icon-pending { background: rgba(255,143,0,0.15); color: #FF8F00; }
+.icon-cancelled { background: rgba(211,47,47,0.15); color: #d32f2f; }
+.status-pill {
+    font-size: 0.72rem; font-weight: 700;
+    padding: 3px 10px; border-radius: 20px;
+    white-space: nowrap; flex-shrink: 0;
+}
+.pill-confirmed { background: #1A7A3C; color: #fff; }
+.pill-pending { background: #FF8F00; color: #fff; }
+.pill-cancelled { background: #d32f2f; color: #fff; }
+.booking-card-body { padding: 12px 14px 0; }
+.info-row { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px; font-size: 0.83rem; color: #555; }
+.info-row i { font-size: 13px; color: #aaa; flex-shrink: 0; margin-top: 2px; }
+.info-row i.text-success { color: #1A7A3C !important; }
+.booking-divider { margin: 12px 14px; border-color: #f0f0f0; }
+.booking-card-footer { padding: 0 14px 14px; display: flex; align-items: center; justify-content: space-between; }
+.price-text { font-size: 1.1rem; font-weight: 900; color: #1A7A3C; }
+.empty-state { text-align: center; padding: 60px 20px; }
+.empty-state i { font-size: 52px; color: #ddd; display: block; margin-bottom: 12px; }
+.empty-state p { color: #aaa; font-weight: 500; }
+.modal-icon-wrap {
+    width: 34px; height: 34px;
+    background: linear-gradient(135deg, #0F4D25, #1A7A3C);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 16px;
+}
+.sz-modal { border-radius: 20px; }
+.invoice-detail-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 0.875rem; border-bottom: 1px solid #f5f5f5; }
+.invoice-detail-row:last-child { border-bottom: none; }
+.invoice-detail-label { color: #999; min-width: 130px; }
+.invoice-detail-value { font-weight: 600; color: #0D2E18; text-align: right; }
+</style>
+
+<script th:inline="javascript">
+function filterTab(btn, status) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const cards = document.querySelectorAll('.booking-card-wrap');
+    let visible = 0;
+    cards.forEach(card => {
+        const show = status === 'all' || card.dataset.status === status;
+        card.style.display = show ? '' : 'none';
+        if (show) visible++;
+    });
+    document.getElementById('emptyState').style.display = visible === 0 ? 'block' : 'none';
+}
+
+function viewInvoice(maPhieuDat) {
+    const modal = new bootstrap.Modal(document.getElementById('invoiceModal'));
+    modal.show();
+    const body = document.getElementById('invoiceModalBody');
+    body.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-success"></div><p class="mt-2 text-muted">Đang tải hóa đơn...</p></div>';
+
+    fetch(`/api/hoa-don/${maPhieuDat}`)
+        .then(r => r.json())
+        .then(data => {
+            body.innerHTML = renderInvoice(data);
+        })
+        .catch(() => {
+            body.innerHTML = '<div class="text-center py-4 text-danger"><i class="bi bi-exclamation-circle fs-2 d-block mb-2"></i>Không thể tải hóa đơn</div>';
+        });
+}
+
+function renderInvoice(d) {
+    return `
+    <div class="card border-0" style="border-radius:16px;overflow:hidden">
+        <div style="background:linear-gradient(135deg,#0F4D25,#1A7A3C);padding:16px">
+            <div class="fw-800 text-white fs-6">${d.tenCumSan || 'Cụm sân'}</div>
+            <div class="text-white-50" style="font-size:.8rem">${d.tenSan || ''}</div>
+        </div>
+        <div class="p-3">
+            <div class="invoice-detail-row"><span class="invoice-detail-label">Mã hóa đơn</span><span class="invoice-detail-value">${d.maHoaDon || '---'}</span></div>
+            <div class="invoice-detail-row"><span class="invoice-detail-label">Mã phiếu đặt</span><span class="invoice-detail-value">${d.maPhieuDat || '---'}</span></div>
+            <div class="invoice-detail-row"><span class="invoice-detail-label">Địa chỉ</span><span class="invoice-detail-value">${d.diaChi || '---'}</span></div>
+            <div class="invoice-detail-row"><span class="invoice-detail-label">Ngày lập</span><span class="invoice-detail-value">${d.ngayLap || '---'}</span></div>
+            <div class="invoice-detail-row"><span class="invoice-detail-label">Khung giờ</span><span class="invoice-detail-value" style="color:#1A7A3C">${d.khungGio || '---'}</span></div>
+            <div class="invoice-detail-row"><span class="invoice-detail-label">Trạng thái</span><span class="invoice-detail-value">${d.trangThai || '---'}</span></div>
+            <hr>
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="fw-800 fs-6">Tổng tiền</span>
+                <span class="fw-900 fs-5" style="color:#1A7A3C">${d.tongTien || '---'}</span>
+            </div>
+            ${d.billThanhToan ? `<div class="mt-3"><div class="text-muted mb-2" style="font-size:.8rem">Bill thanh toán</div><img src="${d.billThanhToan}" class="img-fluid rounded-3 w-100" alt="bill"></div>` : ''}
+        </div>
+    </div>`;
+}
+</script>
+</main>
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="admin/layout_admin :: head('Quản lý Hóa đơn thanh toán')"></head>
+<style>
+    body { background-color: #f4f6f8; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+    .admin-layout { display: flex; min-height: 100vh; width: 100%; }
+    .main-content { flex: 1; display: flex; flex-direction: column; min-width: 0; background: #f4f6f8; }
+    .admin-container { flex: 1; padding: 24px; }
+    .panel-card { background: #fff; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.02); border: 1px solid #eef2f0; padding: 24px; margin-bottom: 24px; }
+
+    .btn-action-add { background: linear-gradient(135deg, #1A7A3C 0%, #0F4D25 100%); color: white; border: none; font-weight: 700; border-radius: 10px; padding: 10px 18px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; text-decoration: none; font-size: 0.9rem; }
+    .btn-action-add:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15,77,37,0.25); color: white; }
+
+    .custom-table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 16px; }
+    .custom-table th { background: #fafbfc; color: #72777A; font-weight: 700; font-size: 0.82rem; text-transform: uppercase; padding: 14px 18px; border-bottom: 2px solid #edf2f7; text-align: left; }
+    .custom-table td { padding: 16px 18px; border-bottom: 1px solid #edf2f7; font-size: 0.9rem; color: #1A1C1E; vertical-align: middle; }
+
+    .search-box-container { display: flex; gap: 10px; width: 100%; max-width: 450px; margin-top: 14px; }
+    .input-search-custom { flex: 1; padding: 10px 16px; border: 1.5px solid #cbd5e1; border-radius: 10px; outline: none; font-size: 0.9rem; box-sizing: border-box; }
+    .input-search-custom:focus { border-color: #1A7A3C; box-shadow: 0 0 0 3px rgba(26,122,60,0.15); }
+    .btn-search-custom { background: #0F4D25; color: #fff; border: none; padding: 0 20px; border-radius: 10px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+
+    .action-group { display: flex; align-items: center; gap: 16px; }
+    .action-link { text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; font-size: 0.88rem; }
+
+    .admin-modal { display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,0.4); backdrop-filter: blur(4px); align-items: center; justify-content: center; }
+    .modal-box { background: #fff; border-radius: 16px; width: 100%; max-width: 520px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); overflow: hidden; animation: slideDown 0.25s ease-out; }
+    .modal-header { background: #0F4D25; color: #fff; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; }
+    .modal-header h3 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+    .modal-footer { padding: 14px 20px; background: #f8f9fa; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 10px; }
+    .form-control-custom { width: 100%; padding: 10px 14px; border: 1.5px solid #cbd5e1; border-radius: 10px; outline: none; box-sizing: border-box; }
+    .btn-close-modal { color:#fff; background:none; border:none; font-size:22px; cursor:pointer; line-height: 1; }
+
+    @keyframes slideDown { from { transform: translateY(-30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+</style>
+<body>
+<div class="admin-layout">
+
+    <aside th:replace="admin/layout_admin :: sidebar"></aside>
+
+    <div class="main-content">
+        <header th:replace="admin/layout_admin :: topbar(title='Quản lý Hóa đơn thanh toán')"></header>
+
+        <main class="admin-container">
+
+            <div th:if="${successMsg}" style="background:#d4edda; color:#155724; padding:12px 20px; border-radius:10px; margin-bottom:16px; font-weight:600;" th:text="${successMsg}"></div>
+            <div th:if="${errorMsg}" style="background:#f8d7da; color:#721c24; padding:12px 20px; border-radius:10px; margin-bottom:16px; font-weight:600;" th:text="${errorMsg}"></div>
+
+            <div class="panel-card">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+                    <div style="flex: 1; min-width: 280px;">
+                        <h2 style="font-weight: 800; font-size: 1.2rem; color: #0D2E18; margin: 0;">Danh sách chứng từ Hóa đơn</h2>
+                        <p style="color: #72777A; font-size: 0.8rem; margin: 2px 0 0 0;">Quản lý doanh thu, xem và kiểm duyệt hình ảnh hóa đơn chuyển khoản ngân hàng.</p>
+
+                        <form th:action="@{/admin/invoices}" method="get" class="search-box-container">
+                            <input type="text" name="keyword" th:value="${keyword}" class="input-search-custom" placeholder="Nhập mã hóa đơn hoặc mã phiếu đặt..."/>
+                            <button type="submit" class="btn-search-custom">Tìm kiếm</button>
+                            <a th:if="${keyword != null}" th:href="@{/admin/invoices}" style="display:flex; align-items:center; color:#72777A; text-decoration:none; font-size:13px; margin-left:4px;">❌ Xóa bộ lọc</a>
+                        </form>
+                    </div>
+                    <button class="btn-action-add" onclick="openAddModal()">➕ Lập hóa đơn thủ công</button>
+                </div>
+
+                <div style="overflow-x: auto; width: 100%;">
+                    <table class="custom-table">
+                        <thead>
+                        <tr>
+                            <th style="width: 140px;">Mã hóa đơn</th>
+                            <th style="width: 140px;">Mã phiếu đặt</th>
+                            <th style="width: 130px;">Mã giảm giá</th>
+                            <th>Tổng tiền (VNĐ)</th>
+                            <th style="width: 180px;">Ngày lập hóa đơn</th>
+                            <th style="width: 100px; text-align:center;">Ủy nhiệm</th>
+                            <th style="width: 180px; text-align: center;">Hành động</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="item : ${danhSachHoaDon}">
+                            <td th:text="${item.maHoaDon}" style="font-weight: 700; color:#0F4D25;">HD-XXXX</td>
+                            <td th:text="${item.maPhieuDat}">PD-XXXX</td>
+                            <td th:text="${item.maKhuyenMai ?: 'Không áp dụng'}" style="color:#72777A;">KM-XX</td>
+                            <td th:text="${#numbers.formatDecimal(item.tongTien, 0, 'COMMA', 0, 'POINT')} + ' đ'" style="font-weight: 700; color:#1A7A3C;">0 đ</td>
+                            <td th:text="${#temporals.format(item.ngayLap, 'dd/MM/yyyy HH:mm')}">01/01/2026 00:00</td>
+                            <td style="text-align: center;">
+                                <a th:if="${item.billThanhToan != null}" th:href="${item.billThanhToan}" target="_blank" style="text-decoration:none;">🖼️ Xem ảnh</a>
+                                <span th:if="${item.billThanhToan == null}" style="color:#ccc; font-size:12px;">Trống</span>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="action-group" style="justify-content: center;">
+                                    <button class="btn action-link" style="color: #e67e22; background:none; border:none; cursor:pointer; padding:0; font-family:inherit; font-weight:600;"
+                                            th:attr="data-id=${item.maHoaDon}, data-phieu=${item.maPhieuDat}, data-km=${item.maKhuyenMai}, data-tien=${item.tongTien}, data-bill=${item.billThanhToan}"
+                                            onclick="openEditModal(this)">✏️ Điều chỉnh</button>
+
+                                    <a th:href="@{/admin/invoices/delete/{id}(id=${item.maHoaDon})}"
+                                       class="action-link" style="color: #dc2626;"
+                                       onclick="return confirm('Bạn chắc chắn muốn xóa chứng từ hóa đơn này?')">❌ Xóa</a>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(danhSachHoaDon)}">
+                            <td colspan="7" style="text-align:center; color:#aaa; padding:24px;">Hệ thống chưa ghi nhận dữ liệu chứng từ hóa đơn nào phù hợp.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div class="admin-modal" id="addModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>Tạo hóa đơn chứng từ mới</h3>
+            <button onclick="closeAddModal()" class="btn-close-modal">×</button>
+        </div>
+        <form th:action="@{/admin/invoices/add}" th:object="${newInvoice}" method="post">
+            <div class="modal-body" style="padding: 20px;">
+                <label style="font-size:13px; font-weight:700; display:block; margin-bottom:4px; color:#333;">Mã phiếu đặt sân (<span style="color:red;">*</span>)</label>
+                <input type="text" name="maPhieuDat" th:field="*{maPhieuDat}" class="form-control-custom" style="margin-bottom:12px;" placeholder="Nhập chính xác mã phiếu đặt sân" required/>
+
+                <label style="font-size:13px; font-weight:700; display:block; margin-bottom:4px; color:#333;">Mã khuyến mãi (Nếu có)</label>
+                <input type="text" name="maKhuyenMai" th:field="*{maKhuyenMai}" class="form-control-custom" style="margin-bottom:12px;" placeholder="Nhập mã ưu đãi được áp dụng"/>
+
+                <label style="font-size:13px; font-weight:700; display:block; margin-bottom:4px; color:#333;">Tổng giá trị thanh toán (<span style="color:red;">*</span>)</label>
+                <input type="number" step="any" name="tongTien" th:field="*{tongTien}" class="form-control-custom" style="margin-bottom:12px;" placeholder="Nhập số tiền VNĐ" required/>
+
+                <label style="font-size:13px; font-weight:700; display:block; margin-bottom:4px; color:#333;">Đường dẫn ảnh hóa đơn (Bill URL)</label>
+                <input type="text" name="billThanhToan" th:field="*{billThanhToan}" class="form-control-custom" placeholder="http://..."/>
+            </div>
+            <div class="modal-footer">
+                <button type="button" style="border-radius:8px; padding:8px 16px; border:1px solid #cbd5e1; background:none; cursor:pointer;" onclick="closeAddModal()">Hủy bỏ</button>
+                <button type="submit" style="background:#1A7A3C; color:#fff; border:none; border-radius:8px; padding:8px 16px; cursor:pointer; font-weight:700;">Lưu hóa đơn</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="admin-modal" id="editModal">
+    <div class="modal-box">
+        <div class="modal-header" style="background:#0F4D25;">
+            <h3>Sửa đổi nội dung hóa đơn</h3>
+            <button onclick="closeEditModal()" class="btn-close-modal">×</button>
+        </div>
+        <form th:action="@{/admin/invoices/edit}" method="post">
+            <input type="hidden" name="maHoaDon" id="edit_maHoaDon"/>
+            <div class="modal-body" style="padding: 20px;">
+                <label style="font-size:13px; font-weight:700; display:block; margin-bottom:4px; color:#333;">Mã phiếu đặt sân</label>
+                <input type="text" name="maPhieuDat" id="edit_maPhieuDat" class="form-control-custom" style="margin-bottom:12px;" required/>
+
+                <label style="font-size:13px; font-weight:700; display:block; margin-bottom:4px; color:#333;">Mã khuyến mãi</label>
+                <input type="text" name="maKhuyenMai" id="edit_maKhuyenMai" class="form-control-custom" style="margin-bottom:12px;"/>
+
+                <label style="font-size:13px; font-weight:700; display:block; margin-bottom:4px; color:#333;">Tổng tiền thanh toán (VNĐ)</label>
+                <input type="number" step="any" name="tongTien" id="edit_tongTien" class="form-control-custom" style="margin-bottom:12px;" required/>
+
+                <label style="font-size:13px; font-weight:700; display:block; margin-bottom:4px; color:#333;">Đường dẫn ảnh Ủy nhiệm chi</label>
+                <input type="text" name="billThanhToan" id="edit_billThanhToan" class="form-control-custom"/>
+            </div>
+            <div class="modal-footer">
+                <button type="button" style="border-radius:8px; padding:8px 16px; border:1px solid #cbd5e1; background:none; cursor:pointer;" onclick="closeEditModal()">Đóng</button>
+                <button type="submit" style="background:#0F4D25; color:#fff; border:none; border-radius:8px; padding:8px 16px; cursor:pointer; font-weight:700;">Cập nhật ngay</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openAddModal() { document.getElementById('addModal').style.display = 'flex'; }
+    function closeAddModal() { document.getElementById('addModal').style.display = 'none'; }
+
+    function openEditModal(btn) {
+        // ĐÃ SỬA: Ép gọi chuẩn dataset chữ thường hoàn toàn theo cơ chế của trình duyệt
+        document.getElementById('edit_maHoaDon').value = btn.dataset.id;
+        document.getElementById('edit_maPhieuDat').value = btn.dataset.phieu;
+        document.getElementById('edit_maKhuyenMai').value = (btn.dataset.km === 'null' || !btn.dataset.km) ? '' : btn.dataset.km;
+        document.getElementById('edit_tongTien').value = btn.dataset.tien;
+        document.getElementById('edit_billThanhToan').value = (btn.dataset.bill === 'null' || !btn.dataset.bill) ? '' : btn.dataset.bill;
+        document.getElementById('editModal').style.display = 'flex';
+    }
+    function closeEditModal() { document.getElementById('editModal').style.display = 'none'; }
+</script>
+</body>
+</html>

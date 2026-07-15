@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{admin/layout_admin :: head('Quản lý cụm sân & Sân')}"></head>
+<style>
+    body { background-color: #f4f6f8; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+
+    /* ĐÃ SỬA: Đồng bộ khung bọc cấu trúc Flexbox chuẩn theo Layout của bạn */
+    .admin-layout { display: flex; min-height: 100vh; width: 100%; }
+
+    /* ĐÃ SỬA: Chống vỡ và tràn layout vùng nội dung */
+    .main-content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        background: #f4f6f8;
+    }
+
+    .admin-container { flex: 1; padding: 24px; }
+    .panel-card { background: #fff; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.02); border: 1px solid #eef2f0; padding: 24px; margin-bottom: 24px; }
+
+    .btn-action-add { background: linear-gradient(135deg, #1A7A3C 0%, #0F4D25 100%); color: white; border: none; font-weight: 700; border-radius: 10px; padding: 10px 18px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; text-decoration: none; font-size: 0.9rem; }
+    .btn-action-add:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15,77,37,0.25); color: white; }
+
+    .custom-table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 16px; }
+    .custom-table th { background: #fafbfc; color: #72777A; font-weight: 700; font-size: 0.82rem; text-transform: uppercase; padding: 14px 18px; border-bottom: 2px solid #edf2f7; text-align: left; }
+    .custom-table td { padding: 16px 18px; border-bottom: 1px solid #edf2f7; font-size: 0.9rem; color: #1A1C1E; vertical-align: middle; }
+
+    /* Định hình Search Bar */
+    .search-box-container { display: flex; gap: 10px; width: 100%; max-width: 450px; margin-top: 14px; }
+    .input-search-custom { flex: 1; padding: 10px 16px; border: 1.5px solid #cbd5e1; border-radius: 10px; outline: none; font-size: 0.9rem; box-sizing: border-box; }
+    .input-search-custom:focus { border-color: #1A7A3C; box-shadow: 0 0 0 3px rgba(26,122,60,0.15); }
+    .btn-search-custom { background: #0F4D25; color: #fff; border: none; padding: 0 20px; border-radius: 10px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+
+    /* Khung bọc nút hành động */
+    .action-group { display: flex; align-items: center; gap: 16px; }
+    .action-link { text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; font-size: 0.88rem; }
+
+    /* Modals hệ thống */
+    .admin-modal { display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,0.4); backdrop-filter: blur(4px); align-items: center; justify-content: center; }
+    .modal-box { background: #fff; border-radius: 16px; width: 100%; max-width: 520px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); overflow: hidden; animation: slideDown 0.25s ease-out; }
+    .modal-header { background: #0F4D25; color: #fff; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; }
+    .modal-header h3 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+    .modal-footer { padding: 14px 20px; background: #f8f9fa; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 10px; }
+    .form-control-custom { width: 100%; padding: 10px 14px; border: 1.5px solid #cbd5e1; border-radius: 10px; outline: none; box-sizing: border-box; }
+    .btn-close-modal { color:#fff; background:none; border:none; font-size:22px; cursor:pointer; line-height: 1; }
+
+    @keyframes slideDown { from { transform: translateY(-30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+</style>
+<body>
+<div class="admin-layout">
+
+    <aside th:replace="admin/layout_admin :: sidebar"></aside>
+
+    <div class="main-content">
+        <header th:replace="admin/layout_admin :: topbar(title='Hệ thống quản lý cụm sân')"></header>
+
+        <main class="admin-container">
+
+            <div class="panel-card">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+                    <div style="flex: 1; min-width: 280px;">
+                        <h2 style="font-weight: 800; font-size: 1.2rem; color: #0D2E18; margin: 0;">1. Danh mục Cụm sân</h2>
+                        <p style="color: #72777A; font-size: 0.8rem; margin: 2px 0 0 0;">Nhấn "Xem sân" để hiển thị, thêm, sửa hoặc xóa các thảm đấu bên trong cụm.</p>
+
+                        <form th:action="@{/admin/courts}" method="get" class="search-box-container">
+                            <input type="text" name="keyword" th:value="${keyword}" class="input-search-custom" placeholder="Nhập tên cụm hoặc địa chỉ cần tìm..."/>
+                            <button type="submit" class="btn-search-custom">Tìm kiếm</button>
+                            <a th:if="${keyword != null}" th:href="@{/admin/courts}" style="display:flex; align-items:center; color:#72777A; text-decoration:none; font-size:13px; margin-left:4px; white-space:nowrap;">❌ Xóa bộ lọc</a>
+                        </form>
+                    </div>
+                    <button class="btn-action-add" onclick="openAddModal(   )">➕ Thêm cụm sân mới</button>
+                </div>
+
+                <div style="overflow-x: auto; width: 100%;">
+                    <table class="custom-table">
+                        <thead>
+                        <tr>
+                            <th style="width: 120px;">Mã cụm</th>
+                            <th style="width: 250px;">Tên cụm sân</th>
+                            <th>Địa chỉ vị trí</th>
+                            <th style="width: 240px; text-align: center;">Hành động</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="item : ${danhSachCumSan}">
+                            <td th:text="${item.maCumSan}">CS-XXXX</td>
+                            <td th:text="${item.tenCumSan}" style="font-weight: 700;">Cụm Sân A</td>
+                            <td th:text="${item.diaChi}">Địa chỉ...</td>
+                            <td style="text-align: center;">
+                                <div class="action-group" style="justify-content: center;">
+                                    <a th:href="@{/admin/courts/detail/{id}(id=${item.maCumSan})}"
+                                       class="action-link" style="color: #1A7A3C;">👁️ Xem sân</a>
+
+                                    <button class="btn action-link" style="color: #e67e22; background:none; border:none; cursor:pointer; padding:0; font-family:inherit;"
+                                            th:attr="data-id=${item.maCumSan}, data-name=${item.tenCumSan}, data-address=${item.diaChi}"
+                                            onclick="openEditModal(this)">✏️ Sửa</button>
+
+                                    <a th:href="@{/admin/courts/delete/{id}(id=${item.maCumSan})}"
+                                       class="action-link" style="color: #dc2626;"
+                                       onclick="return confirm('Xóa cụm sân này?')">❌ Xóa</a>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(danhSachCumSan)}">
+                            <td colspan="4" style="text-align:center; color:#aaa; padding:24px;">Không tìm thấy dữ liệu cụm sân phù hợp.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<div class="admin-modal" id="addModal">
+    <div class="modal-box" style="max-width: 600px;"> <div class="modal-header">
+        <h3>🏸 Thêm Cụm Sân Mới Kế Hoạch</h3>
+        <button onclick="closeAddModal()" class="btn-close-modal">×</button>
+    </div>
+        <form th:action="@{/admin/courts/add}" th:object="${newCumSan}" method="post">
+            <div class="modal-body" style="padding: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+
+                <div style="grid-column: span 2;">
+                    <label style="font-size:13px; font-weight:700; display:block; margin-bottom:4px; color:#333;">Tên cụm sân con</label>
+                    <input type="text" name="tenCumSan" th:field="*{tenCumSan}" class="form-control-custom" placeholder="Ví dụ: Cụm Sân Bình Thạnh" required/>
+                </div>
+
+                <div style="grid-column: span 2;">
+                    <label style="font-size:13px; font-weight:700; display:block; margin-bottom:4px; color:#333;">📍 Địa chỉ bãi</label>
+                    <input type="text" name="diaChi" th:field="*{diaChi}" class="form-control-custom" placeholder="Ví dụ: 123 D2, Bình Thạnh" required/>
+                </div>
+
+                <div>
+                    <label style="font-size:13px; font-weight:700; display:block; margin-bottom:4px; color:#333;">📞 Số điện thoại</label>
+                    <input type="text" name="sDT" th:field="*{sDT}" class="form-control-custom" placeholder="Ví dụ: 0281111111"/>
+                </div>
+
+                <div>
+                    <label style="font-size:13px; font-weight:700; display:block; margin-bottom:4px; color:#333;">📝 Mô tả ngắn</label>
+                    <input type="text" name="moTa" th:field="*{moTa}" class="form-control-custom" placeholder="Ví dụ: Sân nền thảm cao su..."/>
+                </div>
+
+                <div>
+                    <label style="font-size:13px; font-weight:700; display:block; margin-bottom:4px; color:#333;">⏰ Giờ mở cửa</label>
+                    <input type="time" name="gioMoCua" th:field="*{gioMoCua}" class="form-control-custom" value="06:00"/>
+                </div>
+
+                <div>
+                    <label style="font-size:13px; font-weight:700; display:block; margin-bottom:4px; color:#333;">⏳ Giờ đóng cửa</label>
+                    <input type="time" name="gioDongCua" th:field="*{gioDongCua}" class="form-control-custom" value="22:00"/>
+                </div>
+
+            </div>
+            <div class="modal-footer" style="background: #f8f9fa; border-top: 1px solid #edf2f7; padding: 16px 24px;">
+                <button type="button" class="btn btn-light" style="border-radius:8px; padding:8px 16px; border:1px solid #cbd5e1;" onclick="closeAddModal()">Hủy</button>
+                <button type="submit" style="background:#1A7A3C; color:#fff; border:none; border-radius:8px; padding:8px 20px; cursor:pointer; font-weight:700;">Lưu lại database</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="admin-modal" id="editModal">
+    <div class="modal-box">
+        <div class="modal-header" style="background:#0F4D25;">
+            <h3>Cập nhật Cụm Sân</h3>
+            <button onclick="closeEditModal()" class="btn-close-modal">×</button>
+        </div>
+        <form th:action="@{/admin/courts/edit}" method="post">
+            <input type="hidden" name="maCumSan" id="edit_maCumSan"/>
+            <div class="modal-body" style="padding: 20px;">
+                <label style="font-size:13px; font-weight:700; display:block; margin-bottom:4px; color:#333;">Tên cụm sân</label>
+                <input type="text" name="tenCumSan" id="edit_tenCumSan" class="form-control-custom" style="margin-bottom:12px;" required/>
+                <label style="font-size:13px; font-weight:700; display:block; margin-bottom:4px; color:#333;">Địa chỉ bãi</label>
+                <input type="text" name="diaChi" id="edit_diaChi" class="form-control-custom" required/>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" style="border-radius:8px; padding:8px 16px; border:1px solid #cbd5e1;" onclick="closeEditModal()">Hủy</button>
+                <button type="submit" style="background:#1A7A3C;color:#fff;border:none;border-radius:8px;padding:8px 16px;cursor:pointer;font-weight:700;">Cập nhật</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openAddModal() { document.getElementById('addModal').style.display = 'flex'; }
+    function closeAddModal() { document.getElementById('addModal').style.display = 'none'; }
+
+    function openEditModal(btn) {
+        document.getElementById('edit_maCumSan').value = btn.dataset.id;
+        document.getElementById('edit_tenCumSan').value = btn.dataset.name;
+        document.getElementById('edit_diaChi').value = btn.dataset.address;
+        document.getElementById('editModal').style.display = 'flex';
+    }
+    function closeEditModal() { document.getElementById('editModal').style.display = 'none'; }
+</script>
+</body>
+</html>

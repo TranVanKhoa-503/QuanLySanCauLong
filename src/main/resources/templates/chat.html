@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/layout :: head('Phòng Chat LAN - SmashZone')}"/>
+<style>
+    body { background-color: #f8f9fa; }
+    .main-content { margin-left: 260px; min-height: 100vh; display: flex; flex-direction: column; }
+    .chat-page { flex: 1; padding: 24px; background: #f8f9fa; display: flex; flex-direction: column; }
+    .chat-container { background: #fff; border-radius: 16px; box-shadow: 0 4px 16px rgba(0,0,0,0.05); display: flex; flex-direction: column; height: calc(100vh - 160px); overflow: hidden; border: 1px solid rgba(0,0,0,0.02); }
+    .chat-messages { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; background: #fafafa; }
+    .message-row { display: flex; flex-direction: column; max-width: 70%; padding: 10px 14px; border-radius: 14px; font-size: 0.9rem; position: relative; }
+    .msg-left { background: #eef2f0; align-self: flex-start; color: #333; border-top-left-radius: 4px; }
+    .msg-right { background: #1A7A3C; align-self: flex-end; color: #fff; border-top-right-radius: 4px; }
+    .msg-sender { font-size: 0.72rem; font-weight: 800; margin-bottom: 2px; opacity: 0.8; }
+    .chat-input-area { padding: 16px; background: #fff; border-top: 1px solid #eee; display: flex; gap: 12px; align-items: center; }
+    .chat-input { flex: 1; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 14px; font-size: 0.9rem; outline: none; }
+    .chat-input:focus { border-color: #1A7A3C; }
+    .btn-send { background: #1A7A3C; color: #fff; border: none; padding: 10px 20px; border-radius: 10px; font-weight: 700; transition: all 0.2s; }
+    .btn-send:hover { background: #0F4D25; }
+</style>
+<body>
+<div class="app-container" style="display: flex; min-height: 100vh;">
+
+    <aside th:replace="~{fragments/layout :: sidebar}" th:with="currentPage='chat'"></aside>
+
+    <div class="main-content">
+        <header th:replace="~{fragments/layout :: topbar(title='Phòng thảo luận mạng LAN')}"></header>
+
+        <main class="chat-page">
+            <div class="chat-container">
+                <div class="chat-messages" id="messageArea">
+                    <div class="message-row msg-left">
+                        <div class="msg-sender">Hệ thống SmashZone</div>
+                        <div>Chào mừng bạn tham gia phòng thảo luận nội bộ LAN!</div>
+                    </div>
+                </div>
+
+                <div class="chat-input-area">
+                    <input type="text" id="messageInput" class="chat-input" placeholder="Nhập nội dung tin nhắn thảo luận..." autocomplete="off" onkeypress="if(event.keyCode==13) sendMsg()"/>
+                    <button class="btn-send" onclick="sendMsg()"><i class="bi bi-send-fill me-1"></i> Gửi</button>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+
+<script th:inline="javascript">
+    const currentUsername = /*[[${username}]]*/ 'GUEST';
+    let stompClient = null;
+
+    function connect() {
+        // Kết nối đến cổng ngầm Backend đã mở sẵn
+        const socket = new SockJS('/ws-smashzone');
+        stompClient = Stomp.over(socket);
+        stompClient.debug = null; // Tắt bớt log thừa của thư viện
+
+        stompClient.connect({}, function () {
+            // Lắng nghe kênh công cộng, khi có ai gửi tin nhắn mới, hàm onMessageReceived sẽ chạy
+            stompClient.subscribe('/topic/public', onMessageReceived);
+        }, function (error) {
+            console.error("Không thể kết nối WebSocket: " + error);
+        });
+    }
+
+    function sendMsg() {
+        const input = document.getElementById('messageInput');
+        const content = input.value.trim();
+
+        if (content && stompClient) {
+            const msgObj = {
+                sender: currentUsername,
+                content: content,
+                type: 'CHAT'
+            };
+            // Đẩy tin nhắn lên server thông qua Message Mapping
+            stompClient.send("/app/chat.sendMessage", {}, JSON.stringify(msgObj));
+            input.value = '';
+        }
+    }
+
+    function onMessageReceived(payload) {
+        const message = JSON.parse(payload.body);
+        const area = document.getElementById('messageArea');
+
+        // Phân biệt tin nhắn của mình (bên phải) hay của người khác (bên trái)
+        const isMe = (message.sender === currentUsername);
+        const card = document.createElement('div');
+        card.className = `message-row ${isMe ? 'msg-right' : 'msg-left'}`;
+
+        card.innerHTML = `
+            <div class="msg-sender">${isMe ? 'Bạn' : message.sender}</div>
+            <div>${message.content}</div>
+        `;
+
+        area.appendChild(card);
+        area.scrollTop = area.scrollHeight; // Tự động cuộn xuống tin nhắn mới nhất
+    }
+
+    // Tự động kết nối ngay khi vừa tải xong trang giao diện
+    window.onload = connect;
+</script>
+</body>
+</html>

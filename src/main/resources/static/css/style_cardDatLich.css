@@ -1,0 +1,166 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: #f0f2f5;
+}
+
+/* =========================
+   CARD
+========================= */
+
+.card-container {
+    width: 100%;
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    border: 1px solid #e5e7eb;
+}
+
+/* =========================
+   IMAGE SECTION (Đã thu ngắn)
+========================= */
+
+.image-section {
+    position: relative;
+    height: 130px; /* Giảm từ 200px xuống 140px */
+}
+
+.image-section img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* =========================
+   BADGE
+========================= */
+
+.badge-group {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.rating-badge {
+    background: white;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* =========================
+   ACTION BUTTON (Đã thu nhỏ nút tròn)
+========================= */
+
+.top-actions {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    gap: 10px;
+}
+
+.circle-btn {
+    background: white;
+    width: 32px;  /* Giảm từ 36px xuống 32px */
+    height: 32px; /* Giảm từ 36px xuống 32px */
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: #374151;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+    cursor: pointer;
+}
+
+/* =========================
+   INFO SECTION (Đã thu ngắn tối đa chiều dọc)
+========================= */
+
+.info-section {
+    padding: 8px 12px; /* Giảm mạnh padding trên/dưới xuống 8px và trái/phải xuống 12px */
+    display: flex;
+    align-items: center; /* Đổi từ flex-start sang center để mọi thứ căn đều theo hàng ngang, giúp tiết kiệm chiều cao */
+    gap: 10px; /* Thu hẹp khoảng cách giữa logo, cụm chữ và nút đặt lịch */
+}
+
+/* Thu gọn logo câu lạc bộ */
+.club-logo {
+    width: 36px;  /* Giảm tiếp xuống 36px để phần info không bị đẩy cao */
+    height: 36px;
+    border-radius: 50%;
+    object-fit: contain;
+    border: 1px solid #f3f4f6;
+    flex-shrink: 0;
+}
+
+.text-content {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px; /* Ép các dòng chữ khít lại với nhau, không lo bị giãn dọc */
+}
+
+/* Thu nhỏ chữ Tên câu lạc bộ */
+.club-name {
+    font-size: 14px; /* Giảm xuống 14px để đỡ tốn khoảng trống */
+    font-weight: 700;
+    color: #064e3b;
+    margin-bottom: 0; /* Xóa bỏ margin-bottom thừa */
+    line-height: 1.2;
+}
+
+/* Thu nhỏ chữ Địa chỉ */
+.address-text {
+    font-size: 12px; /* Giảm xuống 12px */
+    color: #4b5563;
+    margin-bottom: 0; /* Xóa bỏ margin-bottom thừa */
+    line-height: 1.2;
+}
+
+.distance-highlight {
+    color: #f97316;
+    font-weight: 600;
+}
+
+/* Thu nhỏ chữ Thời gian */
+.time-text {
+    font-size: 12px; /* Giảm xuống 12px */
+    color: #374151;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* =========================
+   BUTTON BOOKING (Đã thu gọn nút)
+========================= */
+
+.btn-booking {
+    background-color: #eab308;
+    color: white;
+    font-weight: 700;
+    padding: 6px 14px; /* Giảm từ 10px 20px xuống 8px 16px */
+    border-radius: 6px;
+    font-size: 13px;   /* Giảm từ 14px xuống 13px */
+    border: none;
+    cursor: pointer;
+    transition: background 0.3s;
+    white-space: nowrap;
+    margin-left: 10px;
+    align-self: center;
+}
+
+.btn-booking:hover {
+    background-color: #d4a017;
+}

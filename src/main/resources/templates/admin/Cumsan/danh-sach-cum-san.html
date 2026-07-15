@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <th:block th:replace="~{fragments/layout :: head(title='Danh Sách Cụm Sân')}"></th:block>
+    <style>
+        .main-content { margin-left: 260px; padding: 30px; background: #F8FAFC; min-height: 100vh; }
+        .action-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; margin-top: 20px;}
+        .btn-add { background: #0F4D25; color: white; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-add:hover { background: #1A7A3C; }
+        .cumsan-grid { display: grid; grid-template-cols: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .cumsan-card { background: white; border: 1px solid #E2E8F0; border-radius: 12px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between; }
+        .cumsan-title { font-size: 18px; font-weight: 700; color: #1E293B; margin-bottom: 8px; }
+        .cumsan-meta { font-size: 14px; color: #64748B; margin-bottom: 16px; }
+        .card-actions { display: flex; gap: 10px; border-top: 1px solid #F1F5F9; padding-top: 12px; }
+        .btn-sm { padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: 600; text-decoration: none; text-align: center; flex: 1; }
+        .btn-view { background: #EAF2EC; color: #0F4D25; }
+        .btn-edit { background: #FEF3C7; color: #D97706; }
+        .btn-delete { background: #FEE2E2; color: #DC2626; }
+    </style>
+</head>
+<body>
+<th:block th:replace="~{fragments/layout :: sidebar}"></th:block>
+<div class="main-content">
+    <th:block th:replace="~{fragments/layout :: topbar(title='Quản lý cụm sân cầu lông')}"></th:block>
+
+    <div class="action-bar">
+        <h2 style="color: #334155;">Hiện có (<span th:text="${soLuongHienThi}">0</span> cụm sân)</h2>
+        <a th:href="@{/web/cumsan/create-cum-san}" class="btn-add">➕ Thêm cụm sân mới</a>
+    </div>
+
+    <div class="cumsan-grid">
+        <div class="cumsan-card" th:each="cs : ${danhSachCumSan}">
+            <div>
+                <div class="cumsan-title" th:text="${cs.tenCumSan}">Cơ sở Quận 1</div>
+                <div class="cumsan-meta">📍 <span th:text="${cs.diaChi}">123 Nguyễn Thị Minh Khai</span></div>
+            </div>
+            <div class="card-actions">
+                <a th:href="@{/web/cumsan/cum-san-info/{id}(id=${cs.maCumSan})}" class="btn-sm btn-view">Xem</a>
+                <a th:href="@{/web/cumsan/edit-cum-san/{id}(id=${cs.maCumSan})}" class="btn-sm btn-edit">Sửa</a>
+                <a th:href="@{/web/cumsan/delete-cum-san/{id}(id=${cs.maCumSan})}"
+                   onclick="return confirm('Bạn có chắc chắn muốn xóa cụm sân này không?')" class="btn-sm btn-delete">Xóa</a>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

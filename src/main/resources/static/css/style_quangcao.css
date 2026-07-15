@@ -1,0 +1,15 @@
+.ad-container {
+    display: grid;
+    /* Tạo tối đa 2 cột bằng nhau */
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px; /* Khoảng cách giữa các card */
+    width: 100%;
+    padding: 20px;
+}
+
+/* Trên màn hình điện thoại dưới 768px, chuyển về 1 cột */
+@media (max-width: 768px) {
+    .ad-container {
+        grid-template-columns: 1fr;
+    }
+}
